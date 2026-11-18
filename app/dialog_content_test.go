@@ -756,7 +756,7 @@ func TestWindow_GestureHitTest_WalksOnlyTopOverlay(t *testing.T) {
 
 	// Inside the overlay content: only the overlay recognizer joins.
 	inside := win.hitTestGestureAware(geometry.Pt(150, 150))
-	if len(inside) != 1 || inside[0] != overlayRec {
+	if len(inside) != 1 || inside[0].rec != overlayRec {
 		t.Errorf("recognizers inside overlay content = %v, want only the overlay recognizer (%p)", inside, overlayRec)
 	}
 
@@ -769,7 +769,7 @@ func TestWindow_GestureHitTest_WalksOnlyTopOverlay(t *testing.T) {
 	// After the overlay closes, the root recognizers work again.
 	win.Overlays().Pop()
 	back := win.hitTestGestureAware(geometry.Pt(450, 450))
-	if len(back) != 1 || back[0] != rootRec {
+	if len(back) != 1 || back[0].rec != rootRec {
 		t.Errorf("recognizers after overlay close = %v, want root recognizer", back)
 	}
 }
