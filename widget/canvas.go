@@ -72,6 +72,15 @@ func (a TextAlign) Float64() float64 {
 //	    canvas.StrokeRect(w.Bounds(), widget.ColorBlack, 1.0)
 //	}
 //
+// Transforms:
+//
+// The canvas carries no transformation state — there is no rotation, shear
+// or matrix transform. Drawing and text are always axis-aligned in the
+// widget's own coordinate space. Content that needs rotation or shear is
+// out of scope for this interface; render it with gg directly
+// (github.com/gogpu/gg) and present the result as an image (see
+// primitives.Image) if it must live inside a widget.
+//
 // Thread Safety:
 //
 // Canvas is NOT thread-safe. All drawing operations must occur on the
