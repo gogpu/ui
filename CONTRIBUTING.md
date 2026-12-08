@@ -178,8 +178,9 @@ Before submitting:
 - [ ] `golangci-lint run` passes
 - [ ] Docs and README updated where your change makes them stale
 - [ ] **Don't edit `CHANGELOG.md`.** The maintainer writes the entry under `[Unreleased]` with your credit
-      (`(#123, by @you)`) when merging, so entries are written once and in one voice — and no two PRs conflict on
-      the same `[Unreleased]` section. Write the user-visible summary in your PR description instead.
+      (`(#123, by @you)`) — as a separate commit or at release preparation — so entries are written once and in one
+      voice and no two PRs conflict on the `[Unreleased]` section. Write the user-visible summary in your PR
+      description instead.
 - [ ] Commit messages follow convention
 - [ ] No breaking changes to public API (or discussed first)
 
