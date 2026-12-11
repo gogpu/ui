@@ -1,6 +1,8 @@
 package toolbar
 
 import (
+	"unicode/utf8"
+
 	"github.com/gogpu/ui/a11y"
 	"github.com/gogpu/ui/event"
 	"github.com/gogpu/ui/geometry"
@@ -287,7 +289,7 @@ func (w *Widget) layoutItems(ctx widget.Context, available geometry.Size) {
 // buttonItemWidth calculates the width for a button item.
 func (w *Widget) buttonItemWidth(item Item) float32 {
 	if item.ShowLabel && item.Label != "" {
-		textW := float32(len(item.Label)) * defaultFontSize * charWidthRatio
+		textW := float32(utf8.RuneCountInString(item.Label)) * defaultFontSize * charWidthRatio
 		width := iconPadding + maxIconSize + textIconGap + textW + iconPadding
 		if width < textButtonMinWidth {
 			width = textButtonMinWidth
