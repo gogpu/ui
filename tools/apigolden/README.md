@@ -60,7 +60,7 @@ GOWORK=off go -C tools run ./apigolden -out /tmp/g1.txt && cmp apigolden/testdat
 
 ## Toolchain
 
-The header records the toolchain the tool binary was built with (`# toolchain: go1.27.4`, from
+The header records the toolchain the tool binary was built with (`# toolchain: go1.27.5`, from
 `runtime.Version()`) — the same toolchain that runs `go list -export` for the load. **A Go upgrade is a
 golden-refresh event:** regenerate, review the delta, and commit the regenerated baselines in the same change.
 Without the line, a toolchain-induced rendering change would show up as an unexplained API delta or be
@@ -84,6 +84,10 @@ refused). They exist for regeneration after a deliberate API change of surface s
 
 First generation: 2026-11-19 on `195a0fa` (the tree of the PR that added this tool). The numbers were pinned with the
 same binary that produced the goldens.
+
+Refreshed 2026-12-11 for toolchain go1.27.5 (the machine-wide floor raise to a `net/http` security release). The
+reviewed delta was the `# toolchain:` header line alone in each file: 58 packages and 2043 identifiers in every
+context, no surface change.
 
 | File | Context | Packages | Identifiers |
 |---|---|---:|---:|
