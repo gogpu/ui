@@ -1,6 +1,8 @@
 package chip
 
 import (
+	"unicode/utf8"
+
 	"github.com/gogpu/ui/event"
 	"github.com/gogpu/ui/geometry"
 	"github.com/gogpu/ui/gesture"
@@ -148,7 +150,7 @@ func (w *Widget) Layout(_ widget.Context, constraints geometry.Constraints) geom
 	padX := lm.ChipPadding()
 
 	text := w.cfg.ResolvedLabel()
-	textWidth := float32(len(text)) * fontSize * charWidthRatio
+	textWidth := float32(utf8.RuneCountInString(text)) * fontSize * charWidthRatio
 
 	contentW := textWidth + padX*2
 	if contentW < minW {

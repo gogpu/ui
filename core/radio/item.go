@@ -1,6 +1,8 @@
 package radio
 
 import (
+	"unicode/utf8"
+
 	"github.com/gogpu/ui/event"
 	"github.com/gogpu/ui/geometry"
 	"github.com/gogpu/ui/gesture"
@@ -101,7 +103,7 @@ func (it *Item) Layout(_ widget.Context, constraints geometry.Constraints) geome
 	totalHeight := radius*2 + pad*2
 
 	if it.label != "" {
-		textWidth := float32(len(it.label)) * fontSize * charWidthRatio
+		textWidth := float32(utf8.RuneCountInString(it.label)) * fontSize * charWidthRatio
 		totalWidth += gap + textWidth
 	}
 
