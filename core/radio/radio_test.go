@@ -8,6 +8,7 @@ import (
 	"github.com/gogpu/ui/event"
 	"github.com/gogpu/ui/geometry"
 	"github.com/gogpu/ui/state"
+	"github.com/gogpu/ui/uitest"
 	"github.com/gogpu/ui/widget"
 )
 
@@ -624,6 +625,38 @@ func TestLayout_TightConstraints(t *testing.T) {
 	}
 	if size.Height != 30 {
 		t.Errorf("height = %v, want 30", size.Height)
+	}
+}
+
+// --- Label width estimation counts runes, not bytes ---
+
+func itemWidth(t *testing.T, label string) float32 {
+	t.Helper()
+	rg := radio.NewGroup(radio.Items(radio.ItemDef{Value: "a", Label: label}))
+	return uitest.LayoutWidget(rg.ItemAt(0), 1000, 100).Width
+}
+
+func TestLayout_LabelWidth_CountsRunes(t *testing.T) {
+	// A label with multi-byte runes must be estimated as wide as the ASCII
+	// label with the same rune count (bytes differ, runes do not).
+	tests := []struct {
+		name  string
+		multi string
+		ascii string
+	}{
+		{"latin diacritics", "Größe", "Grsse"}, // 5 runes (7 bytes vs 5 bytes)
+		{"cjk", "日本語", "abc"},                  // 3 runes
+		{"emoji", "😀😀", "ab"},                  // 2 runes
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			multi := itemWidth(t, tt.multi)
+			ascii := itemWidth(t, tt.ascii)
+			if multi != ascii {
+				t.Errorf("multi %q width = %v, want ascii %q width %v (same rune count)",
+					tt.multi, multi, tt.ascii, ascii)
+			}
+		})
 	}
 }
 

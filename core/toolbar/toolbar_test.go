@@ -268,6 +268,40 @@ func TestLayout_TextIconButton_Width(t *testing.T) {
 	}
 }
 
+// --- Label width estimation counts runes, not bytes ---
+
+func textIconItemWidth(t *testing.T, label string) float32 {
+	t.Helper()
+	tb := New(Items(TextIconButton(label, icon.Menu, nil)))
+	ctx := widget.NewContext()
+	tb.Layout(ctx, geometry.Loose(geometry.Sz(1000, 40)))
+	return tb.itemStates[0].bounds.Width()
+}
+
+func TestLayout_LabelWidth_CountsRunes(t *testing.T) {
+	// A label with multi-byte runes must be estimated as wide as the ASCII
+	// label with the same rune count (bytes differ, runes do not).
+	tests := []struct {
+		name  string
+		multi string
+		ascii string
+	}{
+		{"latin diacritics", "Größe", "Grsse"}, // 5 runes (7 bytes vs 5 bytes)
+		{"cjk", "日本語", "abc"},                  // 3 runes
+		{"emoji", "😀😀", "ab"},                  // 2 runes
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			multi := textIconItemWidth(t, tt.multi)
+			ascii := textIconItemWidth(t, tt.ascii)
+			if multi != ascii {
+				t.Errorf("multi %q width = %v, want ascii %q width %v (same rune count)",
+					tt.multi, multi, tt.ascii, ascii)
+			}
+		})
+	}
+}
+
 // --- Draw Tests ---
 
 func TestDraw_CallsPainter(t *testing.T) {

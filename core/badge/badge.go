@@ -2,6 +2,7 @@ package badge
 
 import (
 	"strconv"
+	"unicode/utf8"
 
 	"github.com/gogpu/ui/event"
 	"github.com/gogpu/ui/geometry"
@@ -129,7 +130,7 @@ func (w *Widget) Layout(_ widget.Context, constraints geometry.Constraints) geom
 	} else {
 		contentH = defaultBadgeHeight
 		text := w.label()
-		textWidth := float32(len(text)) * defaultFontSize * charWidthRatio
+		textWidth := float32(utf8.RuneCountInString(text)) * defaultFontSize * charWidthRatio
 		contentW = textWidth + labelPaddingX*2
 		// Keep a single digit circular by enforcing a minimum width.
 		if contentW < contentH {

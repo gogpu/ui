@@ -1,6 +1,8 @@
 package checkbox
 
 import (
+	"unicode/utf8"
+
 	"github.com/gogpu/ui/event"
 	"github.com/gogpu/ui/geometry"
 	"github.com/gogpu/ui/gesture"
@@ -115,7 +117,7 @@ func (w *Widget) Layout(_ widget.Context, constraints geometry.Constraints) geom
 
 	label := w.cfg.ResolvedLabel()
 	if label != "" {
-		textWidth := float32(len(label)) * fontSize * charWidthRatio
+		textWidth := float32(utf8.RuneCountInString(label)) * fontSize * charWidthRatio
 		totalWidth += gap + textWidth
 	}
 
