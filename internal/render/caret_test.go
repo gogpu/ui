@@ -1,6 +1,7 @@
 package render
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/gogpu/gg/scene"
@@ -141,5 +142,43 @@ func TestCaretOffsetsWithoutAFace(t *testing.T) {
 		if offsets[i] != want[i] {
 			t.Errorf("caretOffsets(nil, %q)[%d] = %v, want %v", "café", i, offsets[i], want[i])
 		}
+	}
+}
+
+// visualShaper returns glyphs in display order with logical rune indices.
+type visualShaper []text.ShapedGlyph
+
+func (s visualShaper) Shape(string, text.Face) []text.ShapedGlyph {
+	return s
+}
+
+func TestCaretOffsetsVisualOrder(t *testing.T) {
+	old := text.GetShaper()
+	t.Cleanup(func() { text.SetShaper(old) })
+	direct := newTestCanvas(400, 60)
+	recorded := NewSceneCanvas(scene.NewScene(), 400, 60)
+	for _, tc := range []struct {
+		name, input string
+		glyphs      visualShaper
+		want        []float32
+	}{
+		{"descending", "كتب", visualShaper{
+			{Cluster: 2, XAdvance: 13}, {Cluster: 1, XAdvance: 8}, {Cluster: 0, XAdvance: 5},
+		}, []float32{0, 5, 13, 26}},
+		{"mixed", "aאבb", visualShaper{
+			{Cluster: 0, XAdvance: 4}, {Cluster: 2, XAdvance: 9}, {Cluster: 1, XAdvance: 7}, {Cluster: 3, XAdvance: 3},
+		}, []float32{0, 4, 11, 20, 23}},
+		{"shared", "abcd", visualShaper{
+			{Cluster: 3, XAdvance: 5}, {Cluster: 1, XAdvance: 6}, {Cluster: 1, XAdvance: 2}, {Cluster: 0, XAdvance: 3},
+		}, []float32{0, 3, 11, 11, 16}},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			text.SetShaper(tc.glyphs)
+			for _, c := range []widget.TextCaretPositioner{direct, recorded} {
+				if got := c.CaretOffsets(tc.input, 16, false); !slices.Equal(got, tc.want) {
+					t.Errorf("%T.CaretOffsets(%q) = %v, want %v", c, tc.input, got, tc.want)
+				}
+			}
+		})
 	}
 }

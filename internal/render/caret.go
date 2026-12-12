@@ -37,6 +37,15 @@ func caretOffsets(face text.Face, s string, fontSize float32) []float32 {
 	}
 
 	glyphs := text.Shape(s, face)
+	// A shaper can return glyphs in visual order. The caret API reports
+	// non-decreasing logical advances, not bidirectional screen positions.
+	// Keep the existing allocation-free walk for ordered clusters.
+	for i := 1; i < len(glyphs); i++ {
+		if glyphs[i].Cluster < glyphs[i-1].Cluster {
+			logicalOffsets(offsets, glyphs)
+			return offsets
+		}
+	}
 
 	var (
 		x float64
@@ -50,6 +59,22 @@ func caretOffsets(face text.Face, s string, fontSize float32) []float32 {
 		offsets[i] = float32(x)
 	}
 	return offsets
+}
+
+// logicalOffsets groups advances by source rune without sorting or mutating
+// the shaper's run. A rune with no cluster repeats the preceding offset.
+func logicalOffsets(offsets []float32, glyphs []text.ShapedGlyph) {
+	advances := make([]float64, len(offsets)-1)
+	for _, glyph := range glyphs {
+		if glyph.Cluster >= 0 && glyph.Cluster < len(advances) {
+			advances[glyph.Cluster] += glyph.XAdvance
+		}
+	}
+	var x float64
+	for i, advance := range advances {
+		x += advance
+		offsets[i+1] = float32(x)
+	}
 }
 
 // approxCharWidthRatio is the average character width, as a fraction of the
