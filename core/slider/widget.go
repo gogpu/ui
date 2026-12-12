@@ -33,9 +33,10 @@ const (
 //	s.Padding(8)
 type Widget struct {
 	widget.WidgetBase
-	cfg         config
-	interaction interactionState
-	painter     Painter
+	cfg                  config
+	interaction          interactionState
+	dragStart, dragValue float32
+	painter              Painter
 
 	// Gesture recognizers for drag and click-to-position (ADR-049).
 	// Drag is captain in the Team so it wins over click when movement starts.

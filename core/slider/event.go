@@ -11,8 +11,17 @@ import (
 // handleEvent processes input events for the slider widget.
 // It manages hover, drag, click-on-track, and keyboard navigation.
 func handleEvent(w *Widget, ctx widget.Context, e event.Event) bool {
-	// Disabled sliders ignore all interaction.
 	if w.cfg.ResolvedDisabled() {
+		// A slider can be disabled by its own OnChange callback. Drop
+		// the capture without committing an abandoned drag.
+		if m, ok := e.(*event.MouseEvent); ok && w.interaction == stateDragging &&
+			m.MouseType == event.MouseRelease && m.Button == event.ButtonLeft {
+			w.interaction = stateNormal
+			if pc, ok := ctx.(widget.PointerCapturer); ok {
+				pc.ReleasePointer(w)
+			}
+			ctx.SetCursor(widget.CursorDefault)
+		}
 		return false
 	}
 
@@ -30,7 +39,9 @@ func handleEvent(w *Widget, ctx widget.Context, e event.Event) bool {
 func handleMouseEvent(w *Widget, ctx widget.Context, e *event.MouseEvent) bool {
 	switch e.MouseType {
 	case event.MouseEnter:
-		w.interaction = stateHover
+		if w.interaction != stateDragging {
+			w.interaction = stateHover
+		}
 		ctx.SetCursor(widget.CursorPointer)
 		w.SetNeedsRedraw(true)
 		ctx.InvalidateRect(w.Bounds())
@@ -66,6 +77,9 @@ func handleMousePress(w *Widget, ctx widget.Context, e *event.MouseEvent) bool {
 	}
 
 	ctx.RequestFocus(w)
+	if w.cfg.onCommit != nil {
+		w.dragStart = w.cfg.ResolvedValue()
+	}
 	w.interaction = stateDragging
 	ctx.SetCursor(widget.CursorPointer)
 
@@ -106,6 +120,9 @@ func handleMouseRelease(w *Widget, ctx widget.Context, e *event.MouseEvent) bool
 	w.SetNeedsRedraw(true)
 	ctx.InvalidateRect(w.Bounds())
 
+	if wasDragging && w.cfg.onCommit != nil && w.dragValue != w.dragStart {
+		w.cfg.onCommit(w.dragValue)
+	}
 	return wasDragging
 }
 
@@ -224,6 +241,12 @@ func valueFromPosition(w *Widget, pos geometry.Point) float32 {
 func setValue(w *Widget, ctx widget.Context, rawValue float32) {
 	newValue := clampAndSnap(rawValue, w.cfg.minVal, w.cfg.maxVal, w.cfg.step)
 
+	// A controlled slider may keep returning the starting value until
+	// commit. Remember the user's choice even on a drag back to start.
+	dragging := w.interaction == stateDragging
+	if dragging {
+		w.dragValue = newValue
+	}
 	currentValue := w.cfg.ResolvedValue()
 	if newValue == currentValue {
 		return
@@ -240,6 +263,9 @@ func setValue(w *Widget, ctx widget.Context, rawValue float32) {
 
 	if w.cfg.onChange != nil {
 		w.cfg.onChange(newValue)
+	}
+	if !dragging && w.cfg.onCommit != nil {
+		w.cfg.onCommit(newValue)
 	}
 
 	w.SetNeedsRedraw(true)

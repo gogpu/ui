@@ -22,7 +22,7 @@ ecosystem replaced after gogpu found its export-data reader lags the toolchain.
   * functions — the full signature;
   * exported methods declared on exported receivers — the full signature.
 * Unexported identifiers, unexported fields and methods, doc comments and struct tags are **not** recorded.
-* The header's `identifiers` count counts **exported package-scope names only** (2043); exported methods are printed
+* The header's `identifiers` count counts **exported package-scope names only** (2044). Exported methods are printed
   on their receiver's block but not counted.
 
 This is exactly what the freeze ledger's rows 1 and 3 need: signatures, struct fields and method sets are the
@@ -89,11 +89,13 @@ Refreshed 2026-12-11 for toolchain go1.27.5 (the machine-wide floor raise to a `
 reviewed delta was the `# toolchain:` header line alone in each file: 58 packages and 2043 identifiers in every
 context, no surface change.
 
+The `slider.OnCommit` option adds one exported function on each platform.
+
 | File | Context | Packages | Identifiers |
 |---|---|---:|---:|
-| `testdata/api_windows.txt` | windows/amd64 | 58 | 2043 |
-| `testdata/api_linux.txt` | linux/amd64 | 58 | 2043 |
-| `testdata/api_darwin.txt` | darwin/arm64 | 58 | 2043 |
+| `testdata/api_windows.txt` | windows/amd64 | 58 | 2044 |
+| `testdata/api_linux.txt` | linux/amd64 | 58 | 2044 |
+| `testdata/api_darwin.txt` | darwin/arm64 | 58 | 2044 |
 
 The three files differ **only in the context header line**: ui's public surface does not vary by GOOS on the
 shipped contexts. That is itself a recorded fact of the freeze.
