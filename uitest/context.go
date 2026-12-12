@@ -79,7 +79,8 @@ func NewMockContext() *MockContext {
 
 // RequestFocus sets FocusedVal to the given widget.
 func (c *MockContext) RequestFocus(w widget.Widget) {
-	// Notify previous widget of focus loss.
+	previous, _ := c.FocusedVal.(widget.FocusLossHandler)
+	notify := previous != nil && c.FocusedVal != w && previous.IsFocused()
 	if c.FocusedVal != nil && c.FocusedVal != w {
 		if setter, ok := c.FocusedVal.(interface{ SetFocused(bool) }); ok {
 			setter.SetFocused(false)
@@ -91,6 +92,9 @@ func (c *MockContext) RequestFocus(w widget.Widget) {
 			setter.SetFocused(true)
 		}
 	}
+	if notify {
+		previous.FocusLost()
+	}
 }
 
 // ReleaseFocus clears focus if the given widget currently has it.
@@ -98,10 +102,7 @@ func (c *MockContext) ReleaseFocus(w widget.Widget) {
 	if c.FocusedVal != w {
 		return
 	}
-	if setter, ok := c.FocusedVal.(interface{ SetFocused(bool) }); ok {
-		setter.SetFocused(false)
-	}
-	c.FocusedVal = nil
+	c.RequestFocus(nil)
 }
 
 // IsFocused returns true if w is the currently focused widget.

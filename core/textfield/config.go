@@ -9,6 +9,7 @@ type config struct {
 	signal      state.Signal[string]
 	onChange    func(string)
 	onSubmit    func(string)
+	onCommit    func(string)
 	inputType   InputType
 	maxLength   int
 	validation  []ValidationFunc

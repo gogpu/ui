@@ -193,7 +193,7 @@ func newWindow(
 		scheduler:        scheduler,
 		theme:            t,
 		renderMode:       renderMode,
-		focusMgr:         ifocus.New(nil),
+		focusMgr:         ifocus.NewForContext(ctx),
 		needsLayout:      true,
 		needsFullRepaint: true,
 		dirtyTracker:     tracker,

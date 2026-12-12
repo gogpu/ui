@@ -16,6 +16,7 @@ import (
 type Manager struct {
 	root      widget.Widget
 	focused   widget.Focusable
+	ctx       *widget.ContextImpl
 	shortcuts []shortcutEntry
 }
 
@@ -30,6 +31,12 @@ func New(root widget.Widget) *Manager {
 	}
 }
 
+// NewForContext lets a window transfer focus through the same context
+// used for pointer input. A Tab commit then sees the new focus immediately.
+func NewForContext(ctx *widget.ContextImpl) *Manager {
+	return &Manager{ctx: ctx}
+}
+
 // SetRoot replaces the widget tree root.
 //
 // If the currently focused widget is no longer in the new tree,
@@ -41,8 +48,7 @@ func (m *Manager) SetRoot(root widget.Widget) {
 	if m.focused != nil {
 		focusable := collectFocusable(m.root)
 		if indexOf(focusable, m.focused) < 0 {
-			m.focused.SetFocused(false)
-			m.focused = nil
+			m.Blur()
 		}
 	}
 }
@@ -61,9 +67,23 @@ func (m *Manager) Focus(w widget.Focusable) {
 		return
 	}
 
-	// Blur current.
-	if m.focused != nil {
-		m.focused.SetFocused(false)
+	if target, ok := w.(widget.Widget); m.ctx != nil && (ok || w == nil) {
+		previous, _ := m.focused.(widget.Widget)
+		m.focused = w
+		if target != nil {
+			m.ctx.RequestFocus(target)
+		} else {
+			m.ctx.ReleaseFocus(previous)
+		}
+		// A focus-loss callback may have redirected focus again.
+		m.focused, _ = m.ctx.FocusedWidget().(widget.Focusable)
+		return
+	}
+
+	var previous widget.Focusable
+	if m.focused != nil && m.focused.IsFocused() {
+		previous = m.focused
+		previous.SetFocused(false)
 	}
 
 	m.focused = w
@@ -71,16 +91,16 @@ func (m *Manager) Focus(w widget.Focusable) {
 	if m.focused != nil {
 		m.focused.SetFocused(true)
 	}
+	if h, ok := previous.(widget.FocusLossHandler); ok {
+		h.FocusLost()
+	}
 }
 
 // Blur removes focus from the currently focused widget.
 //
 // After calling Blur, [Manager.Focused] returns nil.
 func (m *Manager) Blur() {
-	if m.focused != nil {
-		m.focused.SetFocused(false)
-		m.focused = nil
-	}
+	m.Focus(nil)
 }
 
 // Focused returns the currently focused widget, or nil if no widget has focus.
