@@ -14,6 +14,7 @@ type config struct {
 	maxVal                 float32
 	step                   float32 // 0 = continuous
 	onChange               func(float32)
+	onCommit               func(float32)
 	disabled               bool
 	disabledFn             func() bool
 	disabledSignal         state.Signal[bool]
