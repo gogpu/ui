@@ -306,8 +306,14 @@ func handleDelete(w *Widget, ctx widget.Context) bool {
 
 // handleEnter submits the text field value.
 func handleEnter(w *Widget) bool {
+	// Invalid input remains editable. A correction still belongs to the
+	// same edit until the user leaves the field.
+	text := w.resolvedText()
+	if !w.HasError() && w.IsEnabled() {
+		w.commit()
+	}
 	if w.cfg.onSubmit != nil {
-		w.cfg.onSubmit(w.resolvedText())
+		w.cfg.onSubmit(text)
 	}
 	return true
 }
