@@ -229,6 +229,41 @@ jobs:
           exit 1
         fi
 
+  # Build every package and test against the newest release of each gogpu
+  # module, as a project that upgrades them would. go.mod pins the versions
+  # the other jobs use, so nothing else notices when a newer release drops an
+  # API that ui or its tests still use: v0.1.55's desktop tests imported
+  # wgpu/hal/software, which wgpu v0.35 removed, and failed to build for
+  # projects on wgpu v0.35.6 (#285). go mod tidy fails on a package that no
+  # longer exists, and go vet type-checks the test files. The upgrade is
+  # never committed. This job is not in Required checks: a breaking upstream
+  # release makes it red until ui catches up, without blocking unrelated PRs.
+  latest-deps:
+    name: Build with the newest gogpu modules
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Set up Go
+      uses: actions/setup-go@b7ad1dad31e06c5925ef5d2fc7ad053ef454303e # v7.0.0
+      with:
+        go-version: 'stable'
+        cache: true
+
+    - name: Upgrade the gogpu modules
+      run: |
+        go get github.com/gogpu/gg@latest github.com/gogpu/gogpu@latest \
+          github.com/gogpu/gpucontext@latest github.com/gogpu/gputypes@latest \
+          github.com/gogpu/wgpu@latest
+        go mod tidy
+        git diff go.mod
+
+    - name: Vet every package and test
+      run: go vet ./...
+
   # The one check the main-protection ruleset requires. Every job that must
   # pass goes into needs, so adding a job or a matrix entry never touches the
   # ruleset. if: always() and the explicit result check are both needed: a job
