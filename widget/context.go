@@ -508,12 +508,7 @@ func (c *ContextImpl) RequestFocus(w Widget) {
 	}
 	previous := c.focusedWidget
 
-	// Clear focus from previous widget
-	if c.focusedWidget != nil {
-		if setter, ok := c.focusedWidget.(interface{ SetFocused(bool) }); ok {
-			setter.SetFocused(false)
-		}
-	}
+	handler := clearWidgetFocus(previous)
 
 	// Set focus to new widget
 	c.focusedWidget = w
@@ -524,8 +519,10 @@ func (c *ContextImpl) RequestFocus(w Widget) {
 	}
 	c.mu.Unlock()
 
-	// Both focus appearances changed. Propagate redraw outside the context
-	// lock because repaint-boundary callbacks may access the context.
+	// Both focus and redraw callbacks may access the context.
+	if handler != nil {
+		handler.FocusLost()
+	}
 	invalidateFocusAppearance(previous)
 	invalidateFocusAppearance(w)
 }
@@ -539,12 +536,26 @@ func (c *ContextImpl) ReleaseFocus(w Widget) {
 		return // Widget doesn't have focus
 	}
 
-	if setter, ok := c.focusedWidget.(interface{ SetFocused(bool) }); ok {
-		setter.SetFocused(false)
-	}
+	handler := clearWidgetFocus(w)
 	c.focusedWidget = nil
 	c.mu.Unlock()
+	if handler != nil {
+		handler.FocusLost()
+	}
 	invalidateFocusAppearance(w)
+}
+
+// Tab navigation may already have cleared focus through the manager.
+// Notify only on a real transition, and only after releasing the lock.
+func clearWidgetFocus(w Widget) FocusLossHandler {
+	handler, _ := w.(FocusLossHandler)
+	if handler != nil && !handler.IsFocused() {
+		handler = nil
+	}
+	if setter, ok := w.(interface{ SetFocused(bool) }); ok {
+		setter.SetFocused(false)
+	}
+	return handler
 }
 
 func invalidateFocusAppearance(w Widget) {

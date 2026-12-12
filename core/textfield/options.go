@@ -49,6 +49,16 @@ func OnSubmit(fn func(string)) Option {
 	}
 }
 
+// OnCommit reports a changed, valid user edit once when the user presses
+// Enter or the field loses keyboard focus. On Enter it runs before [OnSubmit].
+// Returning to the original value, replacing the value programmatically,
+// or disabling the field before focus loss discards the pending edit.
+func OnCommit(fn func(string)) Option {
+	return func(c *config) {
+		c.onCommit = fn
+	}
+}
+
 // InputTypeOpt sets the input type (text, password, email, number, search).
 func InputTypeOpt(t InputType) Option {
 	return func(c *config) {

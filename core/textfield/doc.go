@@ -45,6 +45,18 @@
 // When validation fails, the text field displays an error state with
 // an optional error message. Validation runs on every text change.
 //
+// # Committing edits
+//
+// Use [OnChange] to preview edits and [OnCommit] to record one undo step
+// on Enter or a transfer of keyboard focus. [OnSubmit] still runs on
+// every Enter, including when the value has not changed.
+//
+//	field := textfield.New(
+//	    textfield.InputTypeOpt(textfield.TypeNumber),
+//	    textfield.OnChange(preview),
+//	    textfield.OnCommit(record),
+//	)
+//
 // # Signal Binding
 //
 // Use [ValueSignal] to bind the text field to a reactive signal for two-way

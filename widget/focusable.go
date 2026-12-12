@@ -38,6 +38,15 @@ type Focusable interface {
 	IsFocused() bool
 }
 
+// FocusLossHandler is an optional extension for widgets that finish an
+// edit when keyboard focus moves away. Focus owners call FocusLost after
+// updating focus and releasing their locks. SetFocused alone only updates
+// the visual state.
+type FocusLossHandler interface {
+	Focusable
+	FocusLost()
+}
+
 // KeyGrabber is implemented by focused widgets that need a key the framework
 // otherwise reserves for itself. Today that is Tab and Shift+Tab, which the
 // focus manager consumes for traversal before the widget tree sees them.

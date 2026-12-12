@@ -38,6 +38,7 @@ type Widget struct {
 
 	// Interaction state.
 	hovered bool
+	edit    textEdit
 
 	// Validation state.
 	errorMsg string
@@ -316,7 +317,8 @@ func (w *Widget) Text() string {
 
 // SetText sets the text value programmatically and revalidates.
 func (w *Widget) SetText(text string) {
-	w.setText(text)
+	w.edit = textEdit{}
+	w.storeText(text)
 	runes := []rune(text)
 	w.sel.SetCursor(clampPos(w.sel.cursor, len(runes)))
 	w.validate()
@@ -351,12 +353,47 @@ func (w *Widget) resolvedText() string {
 	return w.cfg.value
 }
 
-// setText updates the internal text value and the signal if bound.
+// textEdit tracks just the endpoints of a user edit. An external signal
+// update supersedes any pending edit, even while the field stays focused.
+type textEdit struct{ before, after string }
+
+// setText is called by keyboard and clipboard edits only.
 func (w *Widget) setText(text string) {
+	if w.cfg.onCommit != nil {
+		if current := w.resolvedText(); current != w.edit.after {
+			w.edit.before = current
+		}
+		w.edit.after = text
+	}
+	w.storeText(text)
+}
+
+func (w *Widget) storeText(text string) {
 	w.cfg.value = text
 	if w.cfg.signal != nil {
 		w.cfg.signal.Set(text)
 	}
+}
+
+// FocusLost completes a pending edit after a keyboard focus transition.
+func (w *Widget) FocusLost() {
+	if w.cfg.onCommit == nil {
+		return
+	}
+	if w.HasError() || !w.IsEnabled() || w.cfg.ResolvedDisabled() {
+		w.edit = textEdit{}
+		return
+	}
+	w.commit()
+}
+
+func (w *Widget) commit() {
+	edit := w.edit
+	w.edit = textEdit{} // A callback may move focus again.
+	if edit.before == edit.after || edit.after != w.resolvedText() {
+		return
+	}
+	w.cfg.onCommit(edit.after)
 }
 
 // textRunes returns the current text as a rune slice.
