@@ -337,12 +337,35 @@ func TestClickRecognizer_CancelOnSlop(t *testing.T) {
 	rec.AddPointer(down, arena)
 	arena.Close(1)
 
-	// Move beyond precise pointer slop (1px).
-	move := makePointerEvent(PointerMove, 1, PointerTypeMouse, geometry.Pt(55, 55), event.ButtonLeft, 50*time.Millisecond)
+	// Move beyond the click slop.
+	move := makePointerEvent(PointerMove, 1, PointerTypeMouse, geometry.Pt(70, 70), event.ButtonLeft, 50*time.Millisecond)
 	rec.HandleEvent(move)
 
 	if !canceled {
 		t.Error("click should be canceled when pointer moves beyond slop")
+	}
+}
+
+// TestClickRecognizer_MouseJitterStillClicks verifies that a mouse click with a
+// few pixels of hand movement between down and up still fires. Precise
+// pointers use PrecisePointerSlop (1px) to start drags, but a click tolerates
+// ClickSlop, like Flutter's tap recognizers.
+func TestClickRecognizer_MouseJitterStillClicks(t *testing.T) {
+	for _, d := range []float32{1, 2, 4, 10} {
+		clicks := 0
+		rec := NewClickRecognizer(ClickConfig{
+			OnClick:       func(_ ClickDetails) { clicks++ },
+			OnClickCancel: func() { t.Errorf("jitter %.0fpx: click canceled", d) },
+		})
+		arena := NewArena()
+		down := makePointerEvent(PointerDown, 1, PointerTypeMouse, geometry.Pt(50, 50), event.ButtonLeft, 0)
+		rec.AddPointer(down, arena)
+		arena.Close(1)
+		rec.HandleEvent(makePointerEvent(PointerMove, 1, PointerTypeMouse, geometry.Pt(50+d, 50), event.ButtonLeft, 30*time.Millisecond))
+		rec.HandleEvent(makePointerEvent(PointerUp, 1, PointerTypeMouse, geometry.Pt(50+d, 50), event.ButtonLeft, 60*time.Millisecond))
+		if clicks != 1 {
+			t.Errorf("jitter %.0fpx: clicks = %d, want 1", d, clicks)
+		}
 	}
 }
 
@@ -389,8 +412,8 @@ func TestClickRecognizer_SlopResolvesRejected(t *testing.T) {
 	arena.Add(1, drag)
 	arena.Close(1)
 
-	// Move beyond slop. Click should resolve Rejected.
-	move := makePointerEvent(PointerMove, 1, PointerTypeMouse, geometry.Pt(55, 55), event.ButtonLeft, 50*time.Millisecond)
+	// Move beyond the click slop. Click should resolve Rejected.
+	move := makePointerEvent(PointerMove, 1, PointerTypeMouse, geometry.Pt(70, 70), event.ButtonLeft, 50*time.Millisecond)
 	arena.Route(move)
 
 	// After click rejects, drag should be auto-accepted (only member left).

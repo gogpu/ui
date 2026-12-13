@@ -35,6 +35,14 @@ const (
 	// 1 logical pixel (Flutter kPrecisePointerHitSlop).
 	PrecisePointerSlop float32 = 1.0
 
+	// ClickSlop is how far any pointer may move between down and up and
+	// still count as a click. It is deliberately the touch slop for every
+	// device, like Flutter's tap recognizers (pre/post-accept slop tolerance
+	// kTouchSlop): a mouse click with a pixel or two of hand movement is still
+	// a click. Drags are unaffected: a competing drag recognizer uses the
+	// device slop (PrecisePointerSlop for a mouse) and wins the arena first.
+	ClickSlop float32 = TouchSlop
+
 	// DoubleTapSlop is the maximum distance between consecutive tap
 	// positions for them to count as a multi-tap sequence (touch only).
 	// Mouse has no distance constraint (cursor stays precise).

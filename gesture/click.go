@@ -204,7 +204,7 @@ func (r *ClickRecognizer) handleMove(ev *PointerEvent) {
 	}
 
 	dist := ev.Position.Distance(r.downPosition)
-	if dist > r.Slop() {
+	if dist > ClickSlop {
 		// Moved too far; cancel this click regardless of arena state.
 		// If still competing in the arena, resolve rejected so the arena
 		// can auto-resolve remaining members (prevents ghost member).
