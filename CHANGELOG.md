@@ -5,7 +5,7 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.56] — 2026-12-14
 
 ### Added
 
@@ -23,12 +23,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 
-- **deps:** gg v0.52.9, gogpu v0.56.0, wgpu v0.35.6, gputypes v0.9.2, gpucontext v0.32.1, naga v0.22.7. The wgpu v0.35.x line moves the implementation into `internal/` (ADR-070) and gogpu v0.56.0 removes its legacy backend/provider API; ui's own surface is unchanged — the signature golden stays byte-identical in all three build contexts, and ui used none of the removed API. **ui on this stack requires gg v0.52.8 or newer** — earlier gg releases import the `wgpu/core` and `hal` packages that wgpu v0.35.0 moved to `internal/`, so the module graph cannot resolve.
+- **deps:** gg v0.52.9, gogpu v0.56.0, wgpu v0.35.7, gputypes v0.9.2, gpucontext v0.32.1, naga v0.22.8. The wgpu v0.35.x line moves the implementation into `internal/` (ADR-070) and gogpu v0.56.0 removes its legacy backend/provider API; ui's own surface is unchanged — the signature golden stays byte-identical in all three build contexts, and ui used none of the removed API. wgpu v0.35.7 fixes a Vulkan `CopyTextureToTexture` that dropped array layers above 0 and latches device-lost at DX12 `Queue.Submit`/`Queue.Present`, so `errors.Is(err, wgpu.ErrDeviceLost)` matches there too. **ui on this stack requires gg v0.52.8 or newer** — earlier gg releases import the `wgpu/core` and `hal` packages that wgpu v0.35.0 moved to `internal/`, so the module graph cannot resolve.
 - **deps:** wgpu v0.34.9 → v0.34.14, gpucontext v0.31.3 → v0.32.0, naga v0.21.4 → v0.21.10. wgpu v0.34.14 ships the public test seam `wgpu/wgputest`.
 - The `desktop` software e2e tests take their device from `wgputest.NewSoftwareDevice` instead of assembling it through `wgpu/hal`, so `ui` imports no part of wgpu's HAL. The three tests that read the software encoder's internal statistics moved to wgpu, which owns that code; the pixel tests that cover the render pipeline stay here. CI sets `UI_REQUIRE=readback`, so a build whose software backend cannot read pixels fails instead of skipping the readback tests.
 - **Children of a container change at runtime** ([#243](https://github.com/gogpu/ui/issues/243)) — `BoxWidget` and `overlay.Container` now use the single `WidgetBase` child list, so `AddChild`, `InsertChild`, `RemoveChild`, `RemoveChildAt` and `ClearChildren` change what is laid out and drawn. A removed child is unmounted (signal bindings released, cached scene dropped, parent cleared) and an added one is mounted with the window context; keyboard focus inside a removed subtree is released at once; the window drops pointer capture and hover held by a widget that left the tree. Layout and repaint follow the ordinary dirty path, so a mutation inside a repaint boundary does not dirty its ancestors.
 - **`WidgetBase.RemoveChild` keeps the order of the remaining children** ([#243](https://github.com/gogpu/ui/issues/243)) — it used to move the last child into the removed slot, so every later index could point at a different child. Code that relied on that shuffle should take the remaining children from `Children()` after the call, or use `RemoveChildAt` with an index it computed itself.
-- **CI:** tests now block the merge on macOS and Windows as well as Linux; before, only the Linux job ran the plain tests, and the race step on every OS was allowed to fail. Race detection uses the toolchain's `go test -race` (cgo on for that step only) instead of an external instrumenter. golangci-lint also runs for windows/amd64 and darwin/arm64, from a pinned, checksum-verified copy. Every action is pinned by commit SHA and kept current by Dependabot, `go.mod` must be tidy, and a single `Required checks` job gates the merge.
+- **Docs:** the `widget.Canvas` godoc states that the canvas carries no transformation state — no rotation, shear or matrix transform; content that needs one is rendered with gg directly and presented as an image. CONTRIBUTING states the CHANGELOG policy: the maintainer writes entries with the author's credit, contributors don't edit the file.
+- **CI:** tests now block the merge on macOS and Windows as well as Linux; before, only the Linux job ran the plain tests, and the race step on every OS was allowed to fail. Race detection uses the toolchain's `go test -race` (cgo on for that step only) instead of an external instrumenter. golangci-lint also runs for windows/amd64 and darwin/arm64, from a pinned, checksum-verified copy. Every action is pinned by commit SHA and kept current by Dependabot, every job carries a `timeout-minutes` bound, `go.mod` must be tidy, and a single `Required checks` job gates the merge.
 
 ## [0.1.55] — 2026-11-08
 
@@ -1586,4 +1587,4 @@ Foundation packages implemented with enterprise-grade quality:
 
 ---
 
-[Unreleased]: https://github.com/gogpu/ui/compare/main...HEAD
+[Unreleased]: https://github.com/gogpu/ui/compare/v0.1.56...HEAD
