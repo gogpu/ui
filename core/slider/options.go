@@ -74,6 +74,20 @@ func OnChange(fn func(float32)) Option {
 	}
 }
 
+// OnCommit sets a callback for completed value edits. A track click or drag
+// commits once on left-button release if the final snapped value differs
+// from the starting value. Each keyboard press or repeat that changes the
+// value outside a drag commits immediately. Releasing a disabled slider
+// cancels the pending commit. [OnChange] runs first when both are configured.
+//
+// The callback receives the user's value even when [ValueFn] or
+// [ValueReadonlySignal] still reports the previous value.
+func OnCommit(fn func(float32)) Option {
+	return func(c *config) {
+		c.onCommit = fn
+	}
+}
+
 // Disabled sets the slider's disabled state. A disabled slider does not
 // respond to user input and is drawn with a dimmed appearance.
 func Disabled(d bool) Option {

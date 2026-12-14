@@ -49,6 +49,10 @@
 // Disabled sliders ignore all interaction and are drawn with a dimmed
 // appearance.
 //
+// Use [OnChange] for a live preview and [OnCommit] to record an edit
+// in undo history. Dragging through several values produces one commit on
+// release. Returning to the starting value produces no commit.
+//
 // # Signal Binding
 //
 // Slider properties can be bound to reactive signals from the [state] package.
