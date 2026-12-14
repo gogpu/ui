@@ -16,6 +16,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Caret offsets stay logical when a shaper returns glyphs in visual order** ([#287](https://github.com/gogpu/ui/pull/287), by @cssbruno) — descending clusters no longer collapse the caret stops; `CaretOffsets` groups advances by source rune and stays non-decreasing.
 - **Label widths count runes, not bytes** ([#284](https://github.com/gogpu/ui/pull/284), by @laetho) — button, chip, checkbox, radio and toolbar labels with accented or CJK text no longer oversize by the byte-to-rune ratio. The fixed char-width ratio itself stays until layout-time measurement (#283).
 - **A mouse click survives hand jitter** ([#292](https://github.com/gogpu/ui/pull/292), by @laetho) — `ClickRecognizer` cancels a click only after `ClickSlop` (the touch slop) of movement instead of the 1 px precise-pointer drag slop; drag recognizers keep the device slop, matching Flutter's tap/drag split.
+- **Dropdown keeps dialogs opened from `OnChange`** ([#273](https://github.com/gogpu/ui/pull/273), by @janearc) — the menu now closes before `OnChange` runs, so an overlay the callback opens is not dismissed by the dropdown's own close.
 
 ### Changed
 
