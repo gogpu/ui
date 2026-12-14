@@ -558,8 +558,7 @@ github.com/yourname/ui-extension/
 ```go
 module github.com/yourname/ui-extension
 
-go 1.25
-
+// The go directive must be at least the version ui requires (see the README).
 require github.com/gogpu/ui latest
 ```
 

@@ -2,7 +2,9 @@ name: CI
 
 # CI Strategy:
 # - Tests run on Linux, macOS, and Windows (cross-platform GUI library)
-# - Go 1.25+ required (matches go.mod requirement)
+# - Go version: build and tool legs read go-version-file: go.mod; the test suite runs on
+#   the stable alias plus test-minimum on the go.mod floor; GOTOOLCHAIN: local everywhere.
+#   readme-parity enforces the Go-version statement (go.mod go line <=> README line)
 # - CGO_ENABLED=0: Pure Go library, no C compiler required; only the race
 #   step turns cgo on, because the toolchain's race detector needs it
 #
@@ -13,6 +15,8 @@ name: CI
 
 env:
   CGO_ENABLED: "0"
+  # Never download a newer Go behind our back: the job must run the Go it asked for.
+  GOTOOLCHAIN: local
 
 on:
   push:
@@ -34,7 +38,6 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        go-version: ['1.25']
 
     steps:
     - name: Checkout code
@@ -43,7 +46,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: ${{ matrix.go-version }}
+        go-version-file: go.mod
         cache: true
 
     - name: Download dependencies
@@ -71,7 +74,9 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
-        go-version: ['1.25']
+        # The stable alias: the OS matrix runs the newest Go release; the floor is
+        # covered by test-minimum below.
+        go-version: [stable]
 
     steps:
     - name: Checkout code
@@ -124,6 +129,49 @@ jobs:
         flags: unittests
         name: codecov-ui
 
+  # The go.mod `go` line is the promise to every importer, and the OS matrix above runs
+  # the stable alias, not the floor. This job tests exactly the go line: setup-go reads
+  # it from go-version-file; GOTOOLCHAIN=local (workflow env) keeps the job on that toolchain.
+  test-minimum:
+    name: Test - ubuntu-latest - Go minimum
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Set up Go
+      uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+      with:
+        # The go line from go.mod itself; never a hardcoded number in the workflow.
+        go-version-file: go.mod
+        cache: true
+
+    - name: Download dependencies
+      run: go mod download
+
+    - name: Run tests
+      shell: bash
+      env:
+        UI_REQUIRE: readback
+      run: go test -count=1 ./...
+
+  # The Go-version statement: go.mod's `go` line is the source of truth and the README
+  # carries exactly one line `**Requirements:** Go <V> or newer` — no other Go-version
+  # claim, no static Go-version badge. Fails closed.
+  readme-parity:
+    name: Requirements parity
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+    - name: Check Go-version statement
+      uses: ./.github/actions/check-go-version-statement
+
   # Linting
   lint:
     name: Lint
@@ -137,7 +185,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: '1.25'
+        go-version-file: go.mod
         cache: true
 
     # The pinned golangci-lint (version and sha256 live in the action) comes
@@ -179,7 +227,7 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: '1.25'
+        go-version-file: go.mod
         cache: true
 
     - name: Set up golangci-lint
@@ -207,7 +255,9 @@ jobs:
     - name: Set up Go
       uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
       with:
-        go-version: '1.25'
+        # stable, never the go.mod minimum: gofmt's output changes between Go releases,
+        # and the repository formats with the current toolchain.
+        go-version: stable
         cache: true
 
     - name: Check formatting
@@ -272,7 +322,7 @@ jobs:
   required:
     name: Required checks
     if: always()
-    needs: [build, test, lint, lint-targets, formatting]
+    needs: [build, test, test-minimum, readme-parity, lint, lint-targets, formatting]
     runs-on: ubuntu-latest
     timeout-minutes: 5
 

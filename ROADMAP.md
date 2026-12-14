@@ -2,7 +2,6 @@
 
 > **Version:** 0.1.54
 > **Updated:** August 2026
-> **Go Version:** 1.25+
 
 ---
 

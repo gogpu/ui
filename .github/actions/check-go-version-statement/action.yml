@@ -1,0 +1,11 @@
+name: Check Go version statement
+description: >-
+  Fails unless go.mod's `go` line and the README's `**Requirements:** Go <V> or newer` line
+  agree: exactly one canonical line, no other Go-version claim, no static Go-version badge.
+
+runs:
+  using: composite
+  steps:
+    - name: Check the Go-version statement
+      shell: bash
+      run: bash "$GITHUB_ACTION_PATH/check.sh"
