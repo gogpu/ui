@@ -5,6 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`textfield.OnCommit`** ([#291](https://github.com/gogpu/ui/pull/291), by @cssbruno) — optional callback reporting the final valid value once the edit finishes: Enter, or keyboard focus moving away. Programmatic `SetText`, unchanged edits and invalid or disabled fields don't fire it; `OnSubmit` keeps its per-Enter behavior. Widgets opt into focus-loss completion through the new optional `widget.FocusLossHandler`.
+
+### Fixed
+
+- **Caret offsets stay logical when a shaper returns glyphs in visual order** ([#287](https://github.com/gogpu/ui/pull/287), by @cssbruno) — descending clusters no longer collapse the caret stops; `CaretOffsets` groups advances by source rune and stays non-decreasing.
+- **Label widths count runes, not bytes** ([#284](https://github.com/gogpu/ui/pull/284), by @laetho) — button, chip, checkbox, radio and toolbar labels with accented or CJK text no longer oversize by the byte-to-rune ratio. The fixed char-width ratio itself stays until layout-time measurement (#283).
+- **A mouse click survives hand jitter** ([#292](https://github.com/gogpu/ui/pull/292), by @laetho) — `ClickRecognizer` cancels a click only after `ClickSlop` (the touch slop) of movement instead of the 1 px precise-pointer drag slop; drag recognizers keep the device slop, matching Flutter's tap/drag split.
+
+### Changed
+
+- **CI builds every package against the newest gogpu modules** ([#288](https://github.com/gogpu/ui/pull/288), by @cssbruno) — a `latest-deps` job upgrades the ecosystem modules to their latest releases and runs `go mod tidy` plus `go vet`, so a removed package or a type change shows up before a release ships it. The job sits outside `Required checks`: a breaking upstream release turns it red without blocking unrelated PRs.
+
 ## [0.1.56] — 2026-12-14
 
 ### Added
