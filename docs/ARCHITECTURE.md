@@ -1544,8 +1544,6 @@ The `registry/` package provides a global registry for widget factories:
 
 **Indirect:** gogpu/naga v0.21.4, golang.org/x/image v0.45.0, golang.org/x/text v0.41.0. `go.mod` is the source of truth.
 
-Go version: **1.25.0**
-
 ---
 
 ## Design Principles

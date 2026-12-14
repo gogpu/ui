@@ -45,8 +45,8 @@ GOWORK=off go -C tools run ./apigolden -goos linux -out apigolden/testdata/api_l
 GOWORK=off go -C tools run ./apigolden -goos darwin -goarch arm64 -out apigolden/testdata/api_darwin.txt
 ```
 
-These are the three contexts ui ships (`.github/workflows/ci.yml`: ubuntu-latest, macos-latest, windows-latest on
-Go 1.25). ui has no wasm and no tagged build.
+These are the three contexts ui ships (`.github/workflows/ci.yml`: ubuntu-latest, macos-latest, windows-latest).
+ui has no wasm and no tagged build.
 
 ## Determinism
 

@@ -19,7 +19,7 @@ go mod tidy
 
 It adds them at the versions this `ui` release was built with. Upgrade them together with `ui`, not ahead of it: a newer gogpu or gg may not build with the other versions this `ui` release uses.
 
-**Requirements:** Go 1.25+, zero CGO (pure Go, works on all platforms).
+**Requirements:** zero CGO (pure Go, works on all platforms); the minimum Go version is in the [README](../README.md) requirements line.
 
 ---
 

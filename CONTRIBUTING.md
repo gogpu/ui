@@ -14,7 +14,7 @@ This project follows the [Go Community Code of Conduct](https://go.dev/conduct).
 
 ### Prerequisites
 
-- **Go 1.25+** (latest stable recommended)
+- **Go**: the minimum supported version is declared in [go.mod](go.mod)
 - **Git** for version control
 - Familiarity with Go modules and testing
 

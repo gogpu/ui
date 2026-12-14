@@ -1,6 +1,6 @@
 module github.com/gogpu/ui
 
-go 1.25.0
+go 1.27.0
 
 require (
 	github.com/coregx/signals v0.1.1

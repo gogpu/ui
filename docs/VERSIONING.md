@@ -247,7 +247,7 @@ import "github.com/gogpu/ui/v2"
 
 ## Go Module Best Practices
 
-### Go 1.25+ Features:
+### Modern Go Features:
 
 ```go
 // Generics — type-safe, no breaking changes needed
@@ -256,7 +256,7 @@ type Signal[T any] interface {
     Set(T)
 }
 
-// Range over functions (Go 1.23+)
+// Range over functions (iter.Seq)
 func (l *List) Items() iter.Seq[Widget]
 ```
 
@@ -266,8 +266,7 @@ func (l *List) Items() iter.Seq[Widget]
 // go.mod
 module github.com/gogpu/ui
 
-go 1.25.0
-
+// The go directive is the floor; see go.mod for the current value.
 require (
     github.com/coregx/signals v0.1.0
     github.com/gogpu/gg v0.37.0
