@@ -9,11 +9,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
-- **Builds against gpucontext v0.32.3** — gpucontext v0.32.3 changed `EventSource.OnKeyPress` and `OnKeyRelease` to pass a `KeyEvent` instead of `(Key, Modifiers)` (pre-1.0 breaking change in a PATCH release). The keyboard bridge now takes `gpucontext.KeyEvent` and reads `Key` and `Mods` from it; `Rune` stays 0 and character input still arrives through `OnTextInput`. Module graphs that select gpucontext v0.32.3 — with gogpu v0.56.2, g3d v0.1.13 or wgpu v0.35.10 — now compile against ui. The new `LayoutText` field is not surfaced yet.
+- **Builds against gpucontext v0.32.3** — gpucontext v0.32.3 changed `EventSource.OnKeyPress` and `OnKeyRelease` to pass a `KeyEvent` instead of `(Key, Modifiers)` (pre-1.0 breaking change in a PATCH release). The keyboard bridge now takes `gpucontext.KeyEvent` and reads `Key` and `Mods` from it; `Rune` stays 0 and character input still arrives through `OnTextInput`. Module graphs that select gpucontext v0.32.3 — with gogpu v0.56.2 or later, g3d v0.1.13, or wgpu v0.35.10 or later — now compile against ui. The new `LayoutText` field is not surfaced yet.
 
 ### Changed
 
-- **deps:** gpucontext v0.32.2 → v0.32.3, gogpu v0.56.1 → v0.56.2, wgpu v0.35.9 → v0.35.10 (gg v0.52.10 unchanged). gogpu v0.56.2 adapts its `EventSource` adapter to the gpucontext v0.32.3 key callbacks; wgpu v0.35.10 fixes the Metal sizes upload for an entry point without runtime-sized arrays and carries gpucontext v0.32.3. ui's public API is unchanged — the golden stays byte-identical in all three build contexts.
+- **deps:** gg v0.52.10 → v0.52.11, gogpu v0.56.1 → v0.56.3, wgpu v0.35.9 → v0.35.11, gpucontext v0.32.2 → v0.32.3. gg v0.52.11 snaps hairline strokes on closed contours and their implicit origin (#578, by @dmitryzhvinklis; fixes #576) and moves to wgpu v0.35.11; gogpu v0.56.2 adapts its `EventSource` adapter to the gpucontext v0.32.3 key callbacks and v0.56.3 populates `KeyEvent.LayoutText` on every key press (#600/#632; the `event.KeyEvent.LayoutText` mirror follows separately); wgpu v0.35.11 releases the Metal present command buffer after commit (#519) and fixes software-backend fragment-shader dispatch and missing vertex-component fill (#517, by @samyfodil). ui's public API is unchanged — the golden stays byte-identical in all three build contexts.
 
 ## [0.1.57] — 2026-12-15
 
