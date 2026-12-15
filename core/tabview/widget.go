@@ -269,6 +269,17 @@ func (w *Widget) Children() []widget.Widget {
 	return children
 }
 
+// PointerChildren returns the selected tab's content, the only content that can
+// receive pointer input. The window's gesture and hover hit-tests use it in
+// place of [Widget.Children].
+func (w *Widget) PointerChildren() []widget.Widget {
+	selectedIdx := w.cfg.ResolvedSelected()
+	if selectedIdx < 0 || selectedIdx >= len(w.cfg.tabs) || w.cfg.tabs[selectedIdx].Content == nil {
+		return nil
+	}
+	return []widget.Widget{w.cfg.tabs[selectedIdx].Content}
+}
+
 // Mount creates signal bindings for push-based invalidation.
 // Implements [widget.Lifecycle].
 func (w *Widget) Mount(ctx widget.Context) {
