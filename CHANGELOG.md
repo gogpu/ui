@@ -5,6 +5,16 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.1.58] — 2026-12-15
+
+### Fixed
+
+- **Builds against gpucontext v0.32.3** — gpucontext v0.32.3 changed `EventSource.OnKeyPress` and `OnKeyRelease` to pass a `KeyEvent` instead of `(Key, Modifiers)` (pre-1.0 breaking change in a PATCH release). The keyboard bridge now takes `gpucontext.KeyEvent` and reads `Key` and `Mods` from it; `Rune` stays 0 and character input still arrives through `OnTextInput`. Module graphs that select gpucontext v0.32.3 — with gogpu v0.56.2, g3d v0.1.13 or wgpu v0.35.10 — now compile against ui. The new `LayoutText` field is not surfaced yet.
+
+### Changed
+
+- **deps:** gpucontext v0.32.2 → v0.32.3, gogpu v0.56.1 → v0.56.2, wgpu v0.35.9 → v0.35.10 (gg v0.52.10 unchanged). gogpu v0.56.2 adapts its `EventSource` adapter to the gpucontext v0.32.3 key callbacks; wgpu v0.35.10 fixes the Metal sizes upload for an entry point without runtime-sized arrays and carries gpucontext v0.32.3. ui's public API is unchanged — the golden stays byte-identical in all three build contexts.
+
 ## [0.1.57] — 2026-12-15
 
 ### Added
@@ -1607,4 +1617,4 @@ Foundation packages implemented with enterprise-grade quality:
 
 ---
 
-[Unreleased]: https://github.com/gogpu/ui/compare/v0.1.57...HEAD
+[Unreleased]: https://github.com/gogpu/ui/compare/v0.1.58...HEAD
