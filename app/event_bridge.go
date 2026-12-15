@@ -250,14 +250,15 @@ func attachKeyboardBridge(es gpucontext.EventSource, w *Window, mods *event.Modi
 		*mods = uiMods | modifierForKey(uiKey)
 		// Rune=0: character input is delivered separately via OnTextInput.
 		// KeyPress only carries the key code for navigation (arrows, Tab,
-		// Backspace, etc.) and modifier detection (Ctrl+C, etc.). The layout
-		// text that gpucontext.KeyEvent carries on a press is not mapped yet.
+		// Backspace, etc.), modifier detection (Ctrl+C, etc.) and the layout
+		// text of the physical key.
 		e := event.NewKeyEvent(
 			event.KeyPress,
 			uiKey,
 			0,
 			uiMods,
 		)
+		e.LayoutText = ev.LayoutText
 		w.HandleEvent(e)
 	})
 

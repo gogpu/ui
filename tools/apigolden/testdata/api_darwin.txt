@@ -3707,6 +3707,7 @@ type KeyEvent struct {
     KeyType KeyEventType
     Key Key
     Rune rune
+    LayoutText string
     ScanCode uint32
 }
 method (*KeyEvent) HasRune() bool
