@@ -3028,6 +3028,7 @@ method (*Widget) GestureHitTest(pos github.com/gogpu/ui/geometry.Point) []github
 method (*Widget) IsFocusable() bool
 method (*Widget) Layout(ctx github.com/gogpu/ui/widget.Context, constraints github.com/gogpu/ui/geometry.Constraints) github.com/gogpu/ui/geometry.Size
 method (*Widget) Mount(ctx github.com/gogpu/ui/widget.Context)
+method (*Widget) PointerChildren() []github.com/gogpu/ui/widget.Widget
 method (*Widget) SelectedIndex() int
 method (*Widget) TabCount() int
 method (*Widget) Unmount()

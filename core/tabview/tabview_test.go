@@ -2,6 +2,7 @@ package tabview_test
 
 import (
 	"image"
+	"slices"
 	"testing"
 
 	"github.com/gogpu/ui/core/tabview"
@@ -1129,3 +1130,22 @@ func (c *mockCanvas) TransformOffset() geometry.Point              { return geom
 func (c *mockCanvas) ScreenOriginBase() geometry.Point             { return geometry.Point{} }
 func (c *mockCanvas) ClipBounds() geometry.Rect                    { return geometry.NewRect(0, 0, 10000, 10000) }
 func (c *mockCanvas) ReplayScene(_ widget.SceneCache)              {}
+
+func TestPointerChildren_SelectedContentOnly(t *testing.T) {
+	first, third := &mockWidget{}, &mockWidget{}
+	tabs := []tabview.Tab{{Label: "A", Content: first}, {Label: "B"}, {Label: "C", Content: third}}
+	for _, tt := range []struct {
+		selected int
+		want     []widget.Widget
+	}{
+		{0, []widget.Widget{first}},
+		{1, nil},
+		{2, []widget.Widget{third}},
+		{9, nil},
+	} {
+		tv := tabview.New(tabs, tabview.SelectedIndex(tt.selected))
+		if got := tv.PointerChildren(); !slices.Equal(got, tt.want) {
+			t.Errorf("selected %d: PointerChildren() = %v, want %v", tt.selected, got, tt.want)
+		}
+	}
+}
