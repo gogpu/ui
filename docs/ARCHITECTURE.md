@@ -1536,13 +1536,13 @@ The `registry/` package provides a global registry for widget factories:
 
 | Dependency | Purpose | Version |
 |------------|---------|---------|
-| `github.com/gogpu/gg` | 2D graphics + vector icons + unified draw queue | v0.52.6 |
-| `github.com/gogpu/gpucontext` | Shared GPU interfaces (opaque struct tokens) | v0.31.3 |
-| `github.com/gogpu/gogpu` | Application framework, windowing, Browser/WASM (`desktop/` and examples) | v0.54.1 |
-| `github.com/gogpu/wgpu`, `github.com/gogpu/gputypes` | Software device for `desktop/` tests only | v0.34.9, v0.8.2 |
+| `github.com/gogpu/gg` | 2D graphics + vector icons + unified draw queue | v0.52.10 |
+| `github.com/gogpu/gpucontext` | Shared GPU interfaces (opaque struct tokens) | v0.32.2 |
+| `github.com/gogpu/gogpu` | Application framework, windowing, Browser/WASM (`desktop/` and examples) | v0.56.1 |
+| `github.com/gogpu/wgpu`, `github.com/gogpu/gputypes` | Software device for `desktop/` tests only | v0.35.9, v0.9.3 |
 | `github.com/coregx/signals` | Reactive state management | v0.1.1 |
 
-**Indirect:** gogpu/naga v0.21.4, golang.org/x/image v0.45.0, golang.org/x/text v0.41.0. `go.mod` is the source of truth.
+**Indirect:** gogpu/naga v0.22.9, go-webgpu/goffi v0.6.9, go-webgpu/webgpu v0.6.1, golang.org/x/image v0.45.0, golang.org/x/sys v0.47.0, golang.org/x/text v0.41.0. `go.mod` is the source of truth.
 
 ---
 
