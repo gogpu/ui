@@ -207,7 +207,11 @@ func TestEventBridge_KeyPress(t *testing.T) {
 	root := newMockWidget()
 	a.SetRoot(root)
 
-	es.onKeyPress(gpucontext.KeyA, gpucontext.ModShift|gpucontext.ModControl)
+	es.onKeyPress(gpucontext.KeyEvent{
+		Key:     gpucontext.KeyA,
+		Mods:    gpucontext.ModShift | gpucontext.ModControl,
+		Pressed: true,
+	})
 
 	if !root.eventCalled {
 		t.Fatal("event not dispatched")
@@ -236,7 +240,7 @@ func TestEventBridge_KeyRelease(t *testing.T) {
 	root := newMockWidget()
 	a.SetRoot(root)
 
-	es.onKeyRelease(gpucontext.KeyEscape, 0)
+	es.onKeyRelease(gpucontext.KeyEvent{Key: gpucontext.KeyEscape})
 
 	if !root.eventCalled {
 		t.Fatal("event not dispatched")
@@ -250,6 +254,40 @@ func TestEventBridge_KeyRelease(t *testing.T) {
 	}
 	if ke.Key != event.KeyEscape {
 		t.Errorf("key = %v, want Escape", ke.Key)
+	}
+}
+
+// The platform key callbacks carry a gpucontext.KeyEvent. The bridge maps its
+// Key and Mods; LayoutText is not surfaced yet and must not turn into a Rune —
+// committed text still arrives through OnTextInput.
+func TestEventBridge_KeyPressLayoutTextIsNotRune(t *testing.T) {
+	es := &mockEventSource{}
+	a := New(WithEventSource(es))
+	root := newMockWidget()
+	a.SetRoot(root)
+
+	es.onKeyPress(gpucontext.KeyEvent{
+		Key:        gpucontext.KeyA,
+		Mods:       gpucontext.ModShift,
+		Pressed:    true,
+		LayoutText: "A",
+	})
+
+	ke, ok := root.lastEvent.(*event.KeyEvent)
+	if !ok {
+		t.Fatal("expected KeyEvent")
+	}
+	if ke.KeyType != event.KeyPress {
+		t.Errorf("key type = %v, want Press", ke.KeyType)
+	}
+	if ke.Key != event.KeyA {
+		t.Errorf("key = %v, want A", ke.Key)
+	}
+	if !ke.Modifiers().IsShift() {
+		t.Error("expected Shift modifier")
+	}
+	if ke.Rune != 0 {
+		t.Errorf("Rune = %q, want 0 — layout text is not committed text input", ke.Rune)
 	}
 }
 
