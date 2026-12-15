@@ -258,7 +258,7 @@ func TestEventBridge_KeyRelease(t *testing.T) {
 }
 
 // The platform key callbacks carry a gpucontext.KeyEvent. The bridge maps its
-// Key and Mods; LayoutText is not surfaced yet and must not turn into a Rune —
+// Key and Mods and passes LayoutText through; it must not turn into a Rune —
 // committed text still arrives through OnTextInput.
 func TestEventBridge_KeyPressLayoutTextIsNotRune(t *testing.T) {
 	es := &mockEventSource{}
@@ -288,6 +288,128 @@ func TestEventBridge_KeyPressLayoutTextIsNotRune(t *testing.T) {
 	}
 	if ke.Rune != 0 {
 		t.Errorf("Rune = %q, want 0 — layout text is not committed text input", ke.Rune)
+	}
+	if ke.LayoutText != "A" {
+		t.Errorf("LayoutText = %q, want %q", ke.LayoutText, "A")
+	}
+}
+
+// The layout text contract of gpucontext.KeyEvent passes through the bridge
+// unchanged: Shift/Caps Lock already applied by the platform, Option-as-Meta
+// keeps both ModAlt and the Option-less layout character, control text the
+// layout assigns is preserved, and keys without layout text stay empty.
+func TestEventBridge_KeyPressLayoutText(t *testing.T) {
+	for _, tc := range []struct {
+		name string
+		key  gpucontext.Key
+		mods gpucontext.Modifiers
+		text string
+	}{
+		{"letter", gpucontext.KeyA, gpucontext.ModShift, "A"},
+		{"multi-code-point", gpucontext.KeyE, 0, "é"},
+		{"Option as Meta", gpucontext.KeySemicolon, gpucontext.ModAlt | gpucontext.ModShift, ";"},
+		{"Enter control text", gpucontext.KeyEnter, 0, "\r"},
+		{"Escape control text", gpucontext.KeyEscape, 0, "\x1b"},
+		{"no layout text", gpucontext.KeyF1, 0, ""},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			es := &mockEventSource{}
+			a := New(WithEventSource(es))
+			root := newMockWidget()
+			a.SetRoot(root)
+
+			es.onKeyPress(gpucontext.KeyEvent{
+				Key:        tc.key,
+				Mods:       tc.mods,
+				Pressed:    true,
+				LayoutText: tc.text,
+			})
+
+			ke, ok := root.lastEvent.(*event.KeyEvent)
+			if !ok {
+				t.Fatal("expected KeyEvent")
+			}
+			if ke.LayoutText != tc.text {
+				t.Errorf("LayoutText = %q, want %q", ke.LayoutText, tc.text)
+			}
+			if ke.Rune != 0 {
+				t.Errorf("Rune = %q, want 0", ke.Rune)
+			}
+			if ke.Modifiers().IsShift() != tc.mods.HasShift() {
+				t.Errorf("Shift = %v, want %v", ke.Modifiers().IsShift(), tc.mods.HasShift())
+			}
+			if ke.Modifiers().IsAlt() != tc.mods.HasAlt() {
+				t.Errorf("Alt = %v, want %v", ke.Modifiers().IsAlt(), tc.mods.HasAlt())
+			}
+		})
+	}
+}
+
+// tabGrabWidget is a focusable widget that claims Tab (widget.KeyGrabber), so
+// the focus manager delivers Tab to the widget tree instead of consuming it
+// for focus traversal — the terminal/editor case.
+type tabGrabWidget struct {
+	mockWidget
+}
+
+func (g *tabGrabWidget) IsFocusable() bool         { return g.IsEnabled() && g.IsVisible() }
+func (g *tabGrabWidget) GrabsKey(k event.Key) bool { return k == event.KeyTab }
+
+// Tab is normally consumed by the focus manager for traversal; a focused
+// KeyGrabber receives it, and its control text ("\t") comes through the
+// bridge like any other layout text.
+func TestEventBridge_KeyPressTabLayoutText(t *testing.T) {
+	es := &mockEventSource{}
+	a := New(WithEventSource(es))
+	root := &tabGrabWidget{}
+	root.layoutSize = geometry.Sz(100, 50)
+	root.SetEnabled(true)
+	root.SetVisible(true)
+	a.SetRoot(root)
+	a.Window().Context().RequestFocus(root)
+
+	es.onKeyPress(gpucontext.KeyEvent{
+		Key:        gpucontext.KeyTab,
+		Pressed:    true,
+		LayoutText: "\t",
+	})
+
+	ke, ok := root.lastEvent.(*event.KeyEvent)
+	if !ok {
+		t.Fatal("expected KeyEvent")
+	}
+	if ke.Key != event.KeyTab {
+		t.Errorf("key = %v, want Tab", ke.Key)
+	}
+	if ke.LayoutText != "\t" {
+		t.Errorf("LayoutText = %q, want %q", ke.LayoutText, "\t")
+	}
+}
+
+// A key release never carries layout text: gpucontext leaves LayoutText empty
+// on release, and the bridge maps it on a press only, so even a release event
+// carrying text produces no LayoutText.
+func TestEventBridge_KeyReleaseLayoutTextEmpty(t *testing.T) {
+	es := &mockEventSource{}
+	a := New(WithEventSource(es))
+	root := newMockWidget()
+	a.SetRoot(root)
+
+	es.onKeyRelease(gpucontext.KeyEvent{
+		Key:        gpucontext.KeyA,
+		Pressed:    false,
+		LayoutText: "a",
+	})
+
+	ke, ok := root.lastEvent.(*event.KeyEvent)
+	if !ok {
+		t.Fatal("expected KeyEvent")
+	}
+	if ke.KeyType != event.KeyRelease {
+		t.Errorf("key type = %v, want Release", ke.KeyType)
+	}
+	if ke.LayoutText != "" {
+		t.Errorf("LayoutText = %q on release, want empty", ke.LayoutText)
 	}
 }
 

@@ -563,6 +563,7 @@ func (k Key) IsNumpad() bool {
 //
 // Key represents the physical key pressed.
 // Rune contains the character that was typed (if applicable).
+// LayoutText contains the layout mapping of the physical key.
 type KeyEvent struct {
 	Base
 
@@ -576,6 +577,17 @@ type KeyEvent struct {
 	// For example, pressing 'A' with Shift produces Rune='A'.
 	// Pressing 'F1' produces Rune=0.
 	Rune rune
+
+	// LayoutText is the text the active keyboard layout assigns to this key
+	// press, with Shift and Caps Lock applied and Option/Meta, Alt, Ctrl and
+	// Command ignored. It can hold zero, one or more code points and is set on
+	// a press only. Empty means not available: a release, a key with no
+	// layout-text representation (function keys, modifier keys), or a platform
+	// that does not report it. Control text the layout assigns is preserved:
+	// Enter is "\r", Tab "\t", Escape "\x1b". It is the layout mapping of the
+	// physical key, not committed text and not IME output — committed text
+	// arrives as Rune through text input.
+	LayoutText string
 
 	// ScanCode is the platform-specific scan code.
 	ScanCode uint32

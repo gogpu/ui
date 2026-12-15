@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- **`event.KeyEvent.LayoutText`** — the text the active keyboard layout assigns to a key press, mirrored from `gpucontext.KeyEvent.LayoutText`: Shift and Caps Lock applied, Option/Meta, Alt, Ctrl and Command ignored, control text preserved (`"\r"` Enter, `"\t"` Tab, `"\x1b"` Escape), empty on release and for keys without a layout-text representation. The keyboard bridge fills it from the platform key press; committed character input still arrives through `OnTextInput` as `Rune`.
+
 ## [0.1.58] — 2026-12-15
 
 ### Fixed
