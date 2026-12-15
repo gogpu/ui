@@ -240,9 +240,9 @@ func attachScrollBridge(es gpucontext.EventSource, w *Window, st *eventBridgeSta
 
 // attachKeyboardBridge wires keyboard and text input callbacks.
 func attachKeyboardBridge(es gpucontext.EventSource, w *Window, mods *event.Modifiers) {
-	es.OnKeyPress(func(key gpucontext.Key, platMods gpucontext.Modifiers) {
-		uiKey := translateKey(key)
-		uiMods := translateModifiers(platMods)
+	es.OnKeyPress(func(ev gpucontext.KeyEvent) {
+		uiKey := translateKey(ev.Key)
+		uiMods := translateModifiers(ev.Mods)
 		// A key event reports the modifiers held BEFORE it, so pressing Shift
 		// alone reports no Shift. Fold the key itself in, or holding a modifier
 		// and clicking — with no other key in between, which is the whole
@@ -250,7 +250,8 @@ func attachKeyboardBridge(es gpucontext.EventSource, w *Window, mods *event.Modi
 		*mods = uiMods | modifierForKey(uiKey)
 		// Rune=0: character input is delivered separately via OnTextInput.
 		// KeyPress only carries the key code for navigation (arrows, Tab,
-		// Backspace, etc.) and modifier detection (Ctrl+C, etc.).
+		// Backspace, etc.) and modifier detection (Ctrl+C, etc.). The layout
+		// text that gpucontext.KeyEvent carries on a press is not mapped yet.
 		e := event.NewKeyEvent(
 			event.KeyPress,
 			uiKey,
@@ -260,9 +261,9 @@ func attachKeyboardBridge(es gpucontext.EventSource, w *Window, mods *event.Modi
 		w.HandleEvent(e)
 	})
 
-	es.OnKeyRelease(func(key gpucontext.Key, platMods gpucontext.Modifiers) {
-		uiKey := translateKey(key)
-		uiMods := translateModifiers(platMods)
+	es.OnKeyRelease(func(ev gpucontext.KeyEvent) {
+		uiKey := translateKey(ev.Key)
+		uiMods := translateModifiers(ev.Mods)
 		// Releasing a modifier clears it: the reported state still contains it.
 		*mods = uiMods &^ modifierForKey(uiKey)
 		e := event.NewKeyEvent(

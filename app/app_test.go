@@ -91,8 +91,8 @@ func (m *mockPlatformProvider) FontSmoothing() gpucontext.FontSmoothing {
 
 // mockEventSource implements gpucontext.EventSource and gpucontext.PointerEventSource for testing.
 type mockEventSource struct {
-	onKeyPress            func(gpucontext.Key, gpucontext.Modifiers)
-	onKeyRelease          func(gpucontext.Key, gpucontext.Modifiers)
+	onKeyPress            func(gpucontext.KeyEvent)
+	onKeyRelease          func(gpucontext.KeyEvent)
 	onTextInput           func(string)
 	onMouseMove           func(float64, float64)
 	onMousePress          func(gpucontext.MouseButton, float64, float64)
@@ -105,10 +105,10 @@ type mockEventSource struct {
 	onPointer             func(gpucontext.PointerEvent)
 }
 
-func (m *mockEventSource) OnKeyPress(fn func(gpucontext.Key, gpucontext.Modifiers)) {
+func (m *mockEventSource) OnKeyPress(fn func(gpucontext.KeyEvent)) {
 	m.onKeyPress = fn
 }
-func (m *mockEventSource) OnKeyRelease(fn func(gpucontext.Key, gpucontext.Modifiers)) {
+func (m *mockEventSource) OnKeyRelease(fn func(gpucontext.KeyEvent)) {
 	m.onKeyRelease = fn
 }
 func (m *mockEventSource) OnTextInput(fn func(string)) {

@@ -69,7 +69,7 @@ func TestMouseEventsCarryHeldModifiers(t *testing.T) {
 	es, rec := bridgeWithRecorder(t)
 
 	// Alt down. Platform modifier state is tracked in the PointerEvent.
-	es.onKeyPress(gpucontext.KeyLeftAlt, gpucontext.Modifiers(0))
+	es.onKeyPress(gpucontext.KeyEvent{Key: gpucontext.KeyLeftAlt, Pressed: true})
 
 	// Click via PointerEvent with Alt modifier. In the unified pipeline,
 	// modifiers are carried by the PointerEvent from the platform.
@@ -87,8 +87,8 @@ func TestMouseEventsCarryHeldModifiers(t *testing.T) {
 func TestMouseModifiersClearOnRelease(t *testing.T) {
 	es, rec := bridgeWithRecorder(t)
 
-	es.onKeyPress(gpucontext.KeyLeftAlt, gpucontext.Modifiers(0))
-	es.onKeyRelease(gpucontext.KeyLeftAlt, gpucontext.Modifiers(0))
+	es.onKeyPress(gpucontext.KeyEvent{Key: gpucontext.KeyLeftAlt, Pressed: true})
+	es.onKeyRelease(gpucontext.KeyEvent{Key: gpucontext.KeyLeftAlt, Mods: gpucontext.ModAlt})
 
 	// Click after Alt released — PointerEvent carries no modifier.
 	simulatePointerDown(es, 10, 10, 0)
@@ -107,7 +107,7 @@ func TestMouseModifiersClearOnRelease(t *testing.T) {
 func TestMouseModifiersClearOnFocusLoss(t *testing.T) {
 	es, rec := bridgeWithRecorder(t)
 
-	es.onKeyPress(gpucontext.KeyLeftAlt, gpucontext.Modifiers(0))
+	es.onKeyPress(gpucontext.KeyEvent{Key: gpucontext.KeyLeftAlt, Pressed: true})
 	es.onFocus(false)
 
 	// Click after focus loss — PointerEvent carries no modifier.
