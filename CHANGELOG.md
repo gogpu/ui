@@ -10,6 +10,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 
 - **`event.KeyEvent.LayoutText`** — the text the active keyboard layout assigns to a key press, mirrored from `gpucontext.KeyEvent.LayoutText`: Shift and Caps Lock applied, Option/Meta, Alt, Ctrl and Command ignored, control text preserved (`"\r"` Enter, `"\t"` Tab, `"\x1b"` Escape), empty on release and for keys without a layout-text representation. The keyboard bridge fills it from the platform key press; committed character input still arrives through `OnTextInput` as `Rune`.
+- **`tabview.Widget.PointerChildren`** ([#298](https://github.com/gogpu/ui/pull/298), by @botted1) — the selected tab's content, the only one that can receive pointer input. The window's gesture and hover hit-tests use it in place of `Children()`, so a container can leave off-screen content out; `Children()` still reports every tab's content for layout, mounting, focus and accessibility traversal.
+
+### Fixed
+
+- **Clicks and hover reach only the selected tab** ([#298](https://github.com/gogpu/ui/pull/298), by @botted1) — an inactive tab's content kept the bounds of its last draw and stayed in the hit-test path, so after switching from a higher tab back to a lower one the old tab's widgets received clicks and hover. The window's gesture and hover hit-tests now ask a container for its pointer-active children, and `TabView` returns only the selected tab's content.
 
 ## [0.1.58] — 2026-12-15
 
