@@ -85,6 +85,12 @@ func (c *Container) Draw(ctx widget.Context, canvas widget.Canvas) {
 		canvas.DrawRect(c.Bounds(), scrim)
 	}
 	if content := c.Content(); content != nil {
+		// Overlay content is positioned in window coordinates (its bounds are
+		// absolute). Stamp its screen origin before drawing through the
+		// host-managed path, where it is not recorded as a boundary, so
+		// ScreenBounds-based hover and gesture hit-testing inside overlays see
+		// the real position.
+		widget.StampScreenOrigin(content, canvas)
 		content.Draw(ctx, canvas)
 	}
 }

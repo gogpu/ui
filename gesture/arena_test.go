@@ -2,6 +2,9 @@ package gesture
 
 import (
 	"testing"
+
+	"github.com/gogpu/ui/event"
+	"github.com/gogpu/ui/geometry"
 )
 
 // mockMember implements ArenaMember for testing.
@@ -326,4 +329,83 @@ func (r *routeTestRecognizer) HandleEvent(_ *PointerEvent) {
 }
 func (r *routeTestRecognizer) AddPointer(_ *PointerEvent, _ *Arena) bool {
 	return true
+}
+
+// sweepMember is a minimal recognizer used to test member pruning on Sweep.
+type sweepMember struct {
+	RecognizerBase
+	accepted int
+	rejected int
+}
+
+func (m *sweepMember) AcceptGesture(_ int) { m.accepted++ }
+func (m *sweepMember) RejectGesture(_ int) { m.rejected++ }
+
+// A widget removed mid-gesture disposes its recognizer (clearing tracking).
+// Route must not deliver further events of the pointer sequence to it: the
+// disposed click recognizer would otherwise fire OnClick on PointerUp.
+func TestArena_RouteSkipsDisposedRecognizer(t *testing.T) {
+	arena := NewArena()
+	clicks := 0
+	rec := NewClickRecognizer(ClickConfig{
+		OnClick: func(ClickDetails) { clicks++ },
+	})
+
+	down := &PointerEvent{
+		Base:           event.NewBase(event.TypeMouse, event.ModNone),
+		EventType:      PointerDown,
+		PointerID:      1,
+		PointerType:    PointerTypeMouse,
+		Position:       geometry.Pt(10, 10),
+		GlobalPosition: geometry.Pt(10, 10),
+		Button:         event.ButtonLeft,
+		Buttons:        event.ButtonStateLeft,
+	}
+	if !rec.AddPointer(down, arena) {
+		t.Fatal("ClickRecognizer.AddPointer refused the pointer")
+	}
+	arena.Close(1)
+
+	// Simulate Unmount mid-gesture: the widget disposes its recognizer.
+	rec.Dispose()
+
+	up := &PointerEvent{
+		Base:           event.NewBase(event.TypeMouse, event.ModNone),
+		EventType:      PointerUp,
+		PointerID:      1,
+		PointerType:    PointerTypeMouse,
+		Position:       geometry.Pt(10, 10),
+		GlobalPosition: geometry.Pt(10, 10),
+		Button:         event.ButtonLeft,
+	}
+	arena.Route(up)
+	arena.Sweep(1)
+
+	if clicks != 0 {
+		t.Errorf("OnClick fired %d times after the recognizer was disposed mid-gesture, want 0", clicks)
+	}
+}
+
+// Sweep must prune members that stopped tracking (disposed mid-gesture) so a
+// live member behind a removed one can still win.
+func TestArena_SweepPrunesDisposedMembers(t *testing.T) {
+	arena := NewArena()
+	removed := &sweepMember{}
+	live := &sweepMember{}
+	removed.StartTrackingPointer(1, arena, removed)
+	live.StartTrackingPointer(1, arena, live)
+	arena.Close(1)
+	if arena.IsResolved(1) {
+		t.Fatal("arena with two members should not resolve at Close")
+	}
+
+	removed.Dispose() // widget removed mid-gesture
+	arena.Sweep(1)
+
+	if removed.accepted != 0 {
+		t.Error("disposed member won the sweep")
+	}
+	if live.accepted != 1 {
+		t.Errorf("live member accepted %d times, want 1", live.accepted)
+	}
 }

@@ -14,6 +14,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- **Widgets inside `dialog.Content` are interactive** ([#301](https://github.com/gogpu/ui/issues/301)) — the dialog surface drew its content but never exposed it to input: dropdowns did not open, and textfields took no click, focus or typing. The content is now part of the overlay tree: pointer, hover, wheel and keyboard events reach it with its screen position recorded at draw time; its focusable widgets join the dialog's Tab/Shift+Tab focus ring together with the action buttons; closing the dialog releases content focus and returns it to the previously focused widget; and pointer capture keeps working for drags started inside the dialog. While an overlay is open, the gesture arena walks only the top overlay, so background widgets no longer receive click callbacks behind a modal dialog, and recognizers of a widget disposed mid-gesture are skipped by the arena.
 - **Clicks and hover reach only the selected tab** ([#298](https://github.com/gogpu/ui/pull/298), by @botted1) — an inactive tab's content kept the bounds of its last draw and stayed in the hit-test path, so after switching from a higher tab back to a lower one the old tab's widgets received clicks and hover. The window's gesture and hover hit-tests now ask a container for its pointer-active children, and `TabView` returns only the selected tab's content.
 
 ## [0.1.58] — 2026-12-15
