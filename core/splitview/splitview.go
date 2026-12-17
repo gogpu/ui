@@ -182,6 +182,10 @@ const (
 // doubleClickThreshold is the maximum time between two clicks to count as a double-click.
 const doubleClickThreshold = 400 * time.Millisecond
 
+// dividerHitSlop is how far, in pixels, beyond each edge of the divider a
+// press still starts a divider drag through the gesture pipeline.
+const dividerHitSlop float32 = 4
+
 // Widget implements a resizable split panel container with a draggable divider.
 //
 // A split view is created with [New] using functional options:
@@ -772,12 +776,20 @@ func (w *Widget) Unmount() {
 	// Bindings are cleaned up automatically by WidgetBase.CleanupBindings().
 }
 
-// GestureHitTest returns the gesture recognizers for a pointer event at pos.
+// GestureHitTest returns the gesture recognizers for a pointer event at pos
+// (widget-local coordinates).
 // Implements [gesture.GestureAware] for the unified pointer pipeline (ADR-049).
-// SplitView is a leaf widget — always returns recognizers (hit-test already
-// confirmed bounds containment).
-func (w *Widget) GestureHitTest(_ geometry.Point) []gesture.Recognizer {
+//
+// SplitView is a container widget — returns the divider drag recognizer ONLY
+// when pos is on the divider or within [dividerHitSlop] of it. Presses inside
+// a panel return nil, so the panel's widgets (and a nested split's divider)
+// are the sole participants in the gesture arena.
+func (w *Widget) GestureHitTest(pos geometry.Point) []gesture.Recognizer {
 	if w.dragRec == nil {
+		return nil
+	}
+	div := w.dividerRect()
+	if div.IsEmpty() || !div.Expand(dividerHitSlop).Contains(pos) {
 		return nil
 	}
 	return []gesture.Recognizer{w.dragRec}

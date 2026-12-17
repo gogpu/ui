@@ -2871,7 +2871,7 @@ method (*Widget) Children() []github.com/gogpu/ui/widget.Widget
 method (*Widget) Draw(ctx github.com/gogpu/ui/widget.Context, canvas github.com/gogpu/ui/widget.Canvas)
 method (*Widget) Event(ctx github.com/gogpu/ui/widget.Context, e github.com/gogpu/ui/event.Event) bool
 method (*Widget) FirstPanel() github.com/gogpu/ui/widget.Widget
-method (*Widget) GestureHitTest(_ github.com/gogpu/ui/geometry.Point) []github.com/gogpu/ui/gesture.Recognizer
+method (*Widget) GestureHitTest(pos github.com/gogpu/ui/geometry.Point) []github.com/gogpu/ui/gesture.Recognizer
 method (*Widget) IsCollapsed() bool
 method (*Widget) Layout(ctx github.com/gogpu/ui/widget.Context, constraints github.com/gogpu/ui/geometry.Constraints) github.com/gogpu/ui/geometry.Size
 method (*Widget) Mount(ctx github.com/gogpu/ui/widget.Context)
