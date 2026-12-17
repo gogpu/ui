@@ -822,12 +822,336 @@ func TestSurfaceWidget_Modal(t *testing.T) {
 }
 
 func TestSurfaceWidget_Children(t *testing.T) {
-	w := New(Title("Test"))
+	content := &internalMockWidget{}
+	w := New(Title("Test"), Content(content))
 	ctx := widget.NewContext()
 	s := newSurfaceWidget(w, ctx)
 
-	if s.Children() != nil {
-		t.Error("surface widget should have no children")
+	children := s.Children()
+	if len(children) != 1 || children[0] != content {
+		t.Fatalf("surface Children() = %v, want [content]", children)
+	}
+
+	empty := newSurfaceWidget(New(Title("Test")), ctx)
+	if empty.Children() != nil {
+		t.Errorf("surface without content Children() = %v, want nil", empty.Children())
+	}
+}
+
+// dialogTestContentBounds returns the absolute content rect for a dialog rect,
+// mirroring surfaceWidget.Draw/event layout.
+func dialogTestContentBounds(dialogBounds geometry.Rect) geometry.Rect {
+	return geometry.Rect{
+		Min: geometry.Pt(dialogBounds.Min.X+contentPadding, dialogBounds.Min.Y+titleAreaHeight),
+		Max: geometry.Pt(dialogBounds.Max.X-contentPadding, dialogBounds.Max.Y-actionAreaHeight),
+	}
+}
+
+func TestSurfaceWidget_ForwardsMousePressToContent(t *testing.T) {
+	content := &internalMockWidget{}
+	w := New(Title("Test"), Content(content))
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	w.Show(ctx)
+	s := w.surface
+	s.SetBounds(geometry.NewRect(0, 0, 800, 600))
+	s.Draw(ctx, &internalRecordingCanvas{})
+
+	dialogBounds := w.computeDialogBounds(ctx, geometry.Sz(800, 600))
+	pos := dialogTestContentBounds(dialogBounds).Min.Add(geometry.Pt(20, 20))
+	press := event.NewMouseEvent(event.MousePress, event.ButtonLeft, event.ButtonStateLeft,
+		pos, pos, event.ModNone)
+
+	if !s.Event(ctx, press) {
+		t.Error("mouse press inside dialog should be consumed")
+	}
+	if len(content.events) != 1 {
+		t.Fatalf("content received %d events, want 1", len(content.events))
+	}
+	me, ok := content.events[0].(*event.MouseEvent)
+	if !ok || me.MouseType != event.MousePress {
+		t.Fatalf("content event = %T, want MousePress", content.events[0])
+	}
+	if me.Position != pos {
+		t.Errorf("content press position = %v, want %v (window coordinates)", me.Position, pos)
+	}
+}
+
+func TestSurfaceWidget_BackdropPressNotForwardedToContent(t *testing.T) {
+	content := &internalMockWidget{}
+	w := New(Title("Test"), Content(content))
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	w.Show(ctx)
+	s := w.surface
+	s.SetBounds(geometry.NewRect(0, 0, 800, 600))
+	s.Draw(ctx, &internalRecordingCanvas{})
+
+	click := event.NewMouseEvent(event.MousePress, event.ButtonLeft, event.ButtonStateLeft,
+		geometry.Pt(5, 5), geometry.Pt(5, 5), event.ModNone)
+	s.Event(ctx, click)
+
+	if len(content.events) != 0 {
+		t.Errorf("backdrop press was forwarded to content: %d events", len(content.events))
+	}
+}
+
+func TestSurfaceWidget_ForwardsWheelToContent(t *testing.T) {
+	content := &internalMockWidget{}
+	w := New(Title("Test"), Content(content))
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	w.Show(ctx)
+	s := w.surface
+	s.SetBounds(geometry.NewRect(0, 0, 800, 600))
+	s.Draw(ctx, &internalRecordingCanvas{})
+
+	dialogBounds := w.computeDialogBounds(ctx, geometry.Sz(800, 600))
+	pos := dialogTestContentBounds(dialogBounds).Min.Add(geometry.Pt(20, 20))
+	wheel := event.NewWheelEvent(geometry.Pt(0, -1), pos, pos, event.ModNone)
+
+	if !s.Event(ctx, wheel) {
+		t.Error("wheel inside dialog should be consumed")
+	}
+	if len(content.events) != 1 {
+		t.Fatalf("content received %d events, want 1 wheel", len(content.events))
+	}
+	if _, ok := content.events[0].(*event.WheelEvent); !ok {
+		t.Errorf("content event = %T, want WheelEvent", content.events[0])
+	}
+}
+
+func TestSurfaceWidget_ForwardsKeyToContent(t *testing.T) {
+	content := newInternalFocusableMock()
+	w := New(Title("Test"), Content(content))
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	w.Show(ctx)
+	s := w.surface
+	ctx.RequestFocus(content)
+
+	key := event.NewKeyEvent(event.KeyPress, event.KeyA, 'a', event.ModNone)
+	if !s.Event(ctx, key) {
+		t.Error("key event should be consumed by the modal dialog")
+	}
+	if len(content.events) != 1 {
+		t.Fatalf("content received %d events, want 1 key", len(content.events))
+	}
+	ke, ok := content.events[0].(*event.KeyEvent)
+	if !ok || ke.Rune != 'a' {
+		t.Errorf("content event = %#v, want KeyEvent with rune 'a'", content.events[0])
+	}
+}
+
+func TestSurfaceWidget_TabIncludesContentFocusables(t *testing.T) {
+	first := newInternalFocusableMock()
+	second := newInternalFocusableMock()
+	content := primitives.VBox(first, second)
+	w := New(
+		Title("Test"),
+		Content(content),
+		Actions(
+			Action{Label: "Cancel"},
+			Action{Label: "OK", Default: true},
+		),
+	)
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	w.Show(ctx)
+	s := w.surface
+
+	if s.focusIndex != 1 {
+		t.Fatalf("initial focusIndex = %d, want 1 (OK)", s.focusIndex)
+	}
+
+	tab := event.NewKeyEvent(event.KeyPress, event.KeyTab, 0, event.ModNone)
+	shiftTab := event.NewKeyEvent(event.KeyPress, event.KeyTab, 0, event.ModShift)
+
+	// Ring: [first, second, Cancel, OK]; OK is focused -> Tab moves to first.
+	s.Event(ctx, tab)
+	if ctx.FocusedWidget() != first {
+		t.Fatalf("after Tab: focused = %T, want first content focusable", ctx.FocusedWidget())
+	}
+	if s.focusIndex != -1 {
+		t.Errorf("focusIndex after Tab to content = %d, want -1", s.focusIndex)
+	}
+
+	s.Event(ctx, tab)
+	if ctx.FocusedWidget() != second {
+		t.Fatalf("after 2nd Tab: focused = %T, want second content focusable", ctx.FocusedWidget())
+	}
+
+	s.Event(ctx, tab)
+	if ctx.FocusedWidget() != nil {
+		t.Errorf("after 3rd Tab: focused = %T, want nil (Cancel action)", ctx.FocusedWidget())
+	}
+	if s.focusIndex != 0 {
+		t.Errorf("focusIndex after 3rd Tab = %d, want 0 (Cancel)", s.focusIndex)
+	}
+
+	// Shift+Tab walks back into content from the action.
+	s.Event(ctx, shiftTab)
+	if ctx.FocusedWidget() != second {
+		t.Errorf("after Shift+Tab: focused = %T, want second content focusable", ctx.FocusedWidget())
+	}
+}
+
+func TestWidgetClose_ReleasesContentFocusAndRestoresPrevious(t *testing.T) {
+	previous := newInternalFocusableMock()
+	content := newInternalFocusableMock()
+	w := New(
+		Title("Test"),
+		Content(content),
+		Actions(Action{Label: "OK", Default: true}),
+	)
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	ctx.RequestFocus(previous)
+	w.Show(ctx)
+	ctx.RequestFocus(content)
+	if ctx.FocusedWidget() != content {
+		t.Fatalf("precondition: content should be focused")
+	}
+
+	w.Close(ctx)
+
+	if content.IsFocused() {
+		t.Error("content widget still focused after dialog close")
+	}
+	if ctx.FocusedWidget() != previous {
+		t.Errorf("focused after close = %T, want previously focused widget", ctx.FocusedWidget())
+	}
+}
+
+func TestSurfaceWidget_DrawStampsContentScreenOrigin(t *testing.T) {
+	content := &internalMockWidget{}
+	w := New(Title("Test"), Content(content))
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+
+	s := newSurfaceWidget(w, ctx)
+	s.SetBounds(geometry.NewRect(0, 0, 800, 600))
+	s.Draw(ctx, &internalRecordingCanvas{})
+
+	dialogBounds := w.computeDialogBounds(ctx, geometry.Sz(800, 600))
+	want := dialogTestContentBounds(dialogBounds)
+	if content.Bounds() != want {
+		t.Errorf("content bounds = %v, want %v", content.Bounds(), want)
+	}
+	if got := content.ScreenOrigin(); got != want.Min {
+		t.Errorf("content ScreenOrigin = %v, want %v", got, want.Min)
+	}
+}
+
+func TestSurfaceWidget_TabRespectsKeyGrabber(t *testing.T) {
+	other := newInternalFocusableMock()
+	grab := newInternalKeyGrabMock()
+	content := primitives.VBox(other, grab)
+	w := New(Title("Test"), Content(content))
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	w.Show(ctx)
+	s := w.surface
+	ctx.RequestFocus(grab)
+
+	tab := event.NewKeyEvent(event.KeyPress, event.KeyTab, 0, event.ModNone)
+	s.Event(ctx, tab)
+
+	if ctx.FocusedWidget() != grab {
+		t.Errorf("Tab moved focus away from the widget that grabbed it: focused = %T", ctx.FocusedWidget())
+	}
+	if len(grab.events) != 1 {
+		t.Errorf("grabbed Tab was forwarded %d times, want 1", len(grab.events))
+	}
+}
+
+func TestSurfaceWidget_TabIgnoresBackgroundKeyGrabber(t *testing.T) {
+	backgroundGrab := newInternalKeyGrabMock()
+	first := newInternalFocusableMock()
+	content := primitives.VBox(first)
+	w := New(
+		Title("Test"),
+		Content(content),
+		Actions(Action{Label: "OK", Default: true}),
+	)
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	// A KeyGrabber in the background root tree stays ctx.FocusedWidget() while
+	// the dialog opens (the dialog initializes action focus itself).
+	ctx.RequestFocus(backgroundGrab)
+	w.Show(ctx)
+	s := w.surface
+
+	tab := event.NewKeyEvent(event.KeyPress, event.KeyTab, 0, event.ModNone)
+	s.Event(ctx, tab)
+
+	if ctx.FocusedWidget() != first {
+		t.Errorf("Tab did not move dialog focus to content: focused = %T, want first content focusable", ctx.FocusedWidget())
+	}
+	if len(backgroundGrab.events) != 0 {
+		t.Errorf("background KeyGrabber received %d events, want 0", len(backgroundGrab.events))
+	}
+}
+
+func TestSurfaceWidget_ActionClickWithContent(t *testing.T) {
+	content := &internalMockWidget{}
+	clicked := false
+	w := New(
+		Title("Test"),
+		Content(content),
+		Actions(Action{Label: "OK", OnClick: func() { clicked = true }}),
+	)
+	ctx := widget.NewContext()
+	ctx.SetWindowSize(geometry.Sz(800, 600))
+	om := &internalMockOverlayManager{}
+	ctx.SetOverlayManager(om)
+
+	w.Show(ctx)
+	s := w.surface
+	s.SetBounds(geometry.NewRect(0, 0, 800, 600))
+	s.Draw(ctx, &internalRecordingCanvas{})
+
+	dialogBounds := w.computeDialogBounds(ctx, geometry.Sz(800, 600))
+	btnX := dialogBounds.Max.X - dialogPadding - (float32(len("OK"))*actionCharWidth + actionPaddingX*2)
+	btnY := dialogBounds.Max.Y - dialogPadding - actionHeight
+	pos := geometry.Pt(btnX+(float32(len("OK"))*actionCharWidth+actionPaddingX*2)/2, btnY+actionHeight/2)
+
+	click := event.NewMouseEvent(event.MousePress, event.ButtonLeft, event.ButtonStateLeft,
+		pos, pos, event.ModNone)
+	s.Event(ctx, click)
+
+	if !clicked {
+		t.Error("action click with content present did not activate the action")
+	}
+	if w.IsOpen() {
+		t.Error("dialog should close after activating an action")
+	}
+	if len(content.events) != 0 {
+		t.Errorf("content received %d events for an action click, want 0", len(content.events))
 	}
 }
 
@@ -933,7 +1257,8 @@ func (p *testPainter) PaintDialog(_ widget.Canvas, ps PaintState) {
 
 type internalMockWidget struct {
 	widget.WidgetBase
-	drawn bool
+	drawn  bool
+	events []event.Event
 }
 
 func (w *internalMockWidget) Layout(_ widget.Context, c geometry.Constraints) geometry.Size {
@@ -944,12 +1269,45 @@ func (w *internalMockWidget) Draw(_ widget.Context, _ widget.Canvas) {
 	w.drawn = true
 }
 
-func (w *internalMockWidget) Event(_ widget.Context, _ event.Event) bool {
+func (w *internalMockWidget) Event(_ widget.Context, e event.Event) bool {
+	w.events = append(w.events, e)
 	return false
 }
 
 func (w *internalMockWidget) Children() []widget.Widget {
 	return nil
+}
+
+// internalFocusableMock is a focusable leaf content widget that records events.
+type internalFocusableMock struct {
+	internalMockWidget
+}
+
+func newInternalFocusableMock() *internalFocusableMock {
+	m := &internalFocusableMock{}
+	m.SetVisible(true)
+	m.SetEnabled(true)
+	return m
+}
+
+func (w *internalFocusableMock) IsFocusable() bool {
+	return w.IsVisible() && w.IsEnabled()
+}
+
+// internalKeyGrabMock is a focusable content widget that claims the Tab key.
+type internalKeyGrabMock struct {
+	internalFocusableMock
+}
+
+func newInternalKeyGrabMock() *internalKeyGrabMock {
+	m := &internalKeyGrabMock{}
+	m.SetVisible(true)
+	m.SetEnabled(true)
+	return m
+}
+
+func (w *internalKeyGrabMock) GrabsKey(k event.Key) bool {
+	return k == event.KeyTab
 }
 
 // --- internalRecordingCanvas ---

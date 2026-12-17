@@ -65,6 +65,15 @@ func (m *teamMember) Dispose() {
 	m.inner.Dispose()
 }
 
+// IsTrackingPointer reports whether the inner recognizer still tracks the
+// pointer, so the arena can skip a disposed team member.
+func (m *teamMember) IsTrackingPointer(pointerID int) bool {
+	if tracker, ok := m.inner.(interface{ IsTrackingPointer(int) bool }); ok {
+		return tracker.IsTrackingPointer(pointerID)
+	}
+	return true
+}
+
 // Add adds a recognizer to this team. The returned Recognizer is a wrapper
 // that intercepts arena accept to support team captain logic.
 func (t *Team) Add(r Recognizer) Recognizer {

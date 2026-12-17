@@ -56,8 +56,18 @@
 //	title := state.NewSignal("Loading...")
 //	d := dialog.New(dialog.TitleSignal(title))
 //
+// # Content
+//
+// The widget passed to [Content] is interactive while the dialog is shown:
+// pointer, hover, wheel and keyboard events reach it, and its focusable
+// widgets take focus on click or through Tab navigation.
+//
 // # Focus
 //
-// Dialogs implement focus trapping: Tab/Shift+Tab cycles between action
-// buttons within the dialog, and focus does not escape to the background.
+// Dialogs implement focus trapping: Tab/Shift+Tab cycles through the content's
+// focusable widgets in depth-first order and then through the action buttons,
+// and focus does not escape to the background. The default or last action
+// starts focused; clicking or tabbing into content moves the dialog's focus
+// highlight to the content widget. Closing the dialog releases focus from the
+// content and returns it to the widget that was focused before Show.
 package dialog

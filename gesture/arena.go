@@ -164,6 +164,20 @@ func (a *Arena) Sweep(pointerID int) {
 	}
 
 	if len(state.members) > 0 {
+		// Prune members that stopped tracking the pointer: a widget removed
+		// mid-gesture disposes its recognizers, which clears their tracking
+		// state. A disposed member must not win the sweep or block live
+		// members behind it.
+		live := state.members[:0]
+		for _, m := range state.members {
+			if memberIsTracking(m, pointerID) {
+				live = append(live, m)
+			}
+		}
+		state.members = live
+	}
+
+	if len(state.members) > 0 {
 		winner := state.members[0]
 		a.resolveWinner(pointerID, state, winner)
 	} else {
@@ -186,10 +200,27 @@ func (a *Arena) Route(ev *PointerEvent) {
 	routeMembers := make([]ArenaMember, len(members))
 	copy(routeMembers, members)
 	for _, m := range routeMembers {
+		// Skip recognizers that are no longer tracking this pointer: a widget
+		// removed mid-gesture disposed its recognizers (stopped tracking) and
+		// must not receive or fire callbacks for the rest of the sequence.
+		if !memberIsTracking(m, ev.PointerID) {
+			continue
+		}
 		if r, ok := m.(Recognizer); ok {
 			r.HandleEvent(ev)
 		}
 	}
+}
+
+// memberIsTracking reports whether an arena member is still tracking the
+// pointer. Recognizers embed RecognizerBase and satisfy IsTrackingPointer;
+// third-party members that do not implement it are assumed to be tracking.
+func memberIsTracking(member ArenaMember, pointerID int) bool {
+	tracker, ok := member.(interface{ IsTrackingPointer(int) bool })
+	if !ok {
+		return true
+	}
+	return tracker.IsTrackingPointer(pointerID)
 }
 
 // MemberCount returns the number of members currently in the arena for a pointer.
