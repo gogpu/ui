@@ -424,12 +424,15 @@ Button state is a bitmask with `ButtonStateLeft`, `ButtonStateRight`, etc.
 ```go
 type KeyEvent struct {
     Base
-    KeyType  KeyEventType
-    Key      Key
-    Rune     rune
-    ScanCode uint32
+    KeyType   KeyEventType
+    Key       Key
+    Rune      rune
+    ScanCode  uint32
+    LayoutText string
 }
 ```
+
+`LayoutText` is the text the active keyboard layout assigns to the key press (Shift and Caps Lock applied; Option/Meta, Alt, Ctrl and Command ignored), mirrored from `gpucontext.KeyEvent.LayoutText`; it is empty on release and for keys without a layout-text representation. Committed character input still arrives through `OnTextInput` as `Rune`.
 
 Comprehensive key code constants: letters (A-Z), digits (0-9), function keys (F1-F24), navigation, editing, modifiers, numpad, symbols, and media keys.
 
@@ -1536,13 +1539,13 @@ The `registry/` package provides a global registry for widget factories:
 
 | Dependency | Purpose | Version |
 |------------|---------|---------|
-| `github.com/gogpu/gg` | 2D graphics + vector icons + unified draw queue | v0.52.11 |
+| `github.com/gogpu/gg` | 2D graphics + vector icons + unified draw queue | v0.52.14 |
 | `github.com/gogpu/gpucontext` | Shared GPU interfaces (opaque struct tokens) | v0.32.3 |
-| `github.com/gogpu/gogpu` | Application framework, windowing, Browser/WASM (`desktop/` and examples) | v0.56.4 |
-| `github.com/gogpu/wgpu`, `github.com/gogpu/gputypes` | Software device for `desktop/` tests only | v0.35.12, v0.9.3 |
+| `github.com/gogpu/gogpu` | Application framework, windowing, Browser/WASM (`desktop/` and examples) | v0.56.5 |
+| `github.com/gogpu/wgpu`, `github.com/gogpu/gputypes` | Software device for `desktop/` tests only | v0.35.14, v0.9.3 |
 | `github.com/coregx/signals` | Reactive state management | v0.1.1 |
 
-**Indirect:** gogpu/naga v0.22.9, go-webgpu/goffi v0.6.10, go-webgpu/webgpu v0.6.2, golang.org/x/image v0.45.0, golang.org/x/sys v0.47.0, golang.org/x/text v0.41.0. `go.mod` is the source of truth.
+**Indirect:** gogpu/naga v0.22.11, go-webgpu/goffi v0.6.10, go-webgpu/webgpu v0.6.3, golang.org/x/image v0.45.0, golang.org/x/sys v0.51.0, golang.org/x/text v0.41.0. `go.mod` is the source of truth.
 
 ---
 
