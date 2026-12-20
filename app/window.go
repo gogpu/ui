@@ -1234,8 +1234,10 @@ func (w *Window) drawDirtyRegions(canvas widget.Canvas) {
 	// DrawRect would trigger the GPU SDF accelerator, queuing SDF shapes
 	// on the compositor canvas and blocking the non-MSAA blit-only fast
 	// path (ADR-016). FillRectDirect writes directly to the CPU pixmap.
+	// Clear the same one-pixel margin the dirty clip covers, so stroke
+	// fringes are not blended onto themselves every incremental frame.
 	for _, region := range regions {
-		canvas.FillRectDirect(region.Bounds, bg)
+		canvas.FillRectDirect(region.Bounds.Expand(1), bg)
 	}
 
 	// Clip to dirty union and draw tree.
