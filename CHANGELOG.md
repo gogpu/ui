@@ -5,6 +5,12 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Fixed
+
+- **Incremental dirty redraws clear the one-pixel stroke fringe margin** ([#230](https://github.com/gogpu/ui/pull/230), by @kivutar) — `drawDirtyRegions` clipped to the dirty union expanded by one pixel so a centered stroke and its antialiasing fringe were not cut off, but cleared only the exact region bounds. Fringe pixels outside the bounds were blended with the stroke again on every incremental frame (red channel 127 → 63 → 31 → 15 → 7 over five frames), so a repainted control's outer edge darkened toward solid black. The clear now covers the same expanded margin, with a pixel regression test `TestDrawTo_DirtyClearIncludesStrokeFringe`.
+
 ## [0.1.59] — 2026-12-20
 
 ### Added
