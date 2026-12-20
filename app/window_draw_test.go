@@ -4,8 +4,10 @@ import (
 	"image"
 	"testing"
 
+	"github.com/gogpu/gg"
 	"github.com/gogpu/ui/event"
 	"github.com/gogpu/ui/geometry"
+	"github.com/gogpu/ui/render"
 	"github.com/gogpu/ui/widget"
 )
 
@@ -326,6 +328,88 @@ func TestDrawTo_DirtyTrackerRegionCount(t *testing.T) {
 	regionCount := w.dirtyTracker.RegionCount()
 	if regionCount == 0 {
 		t.Error("dirtyTracker.RegionCount() should be > 0 during dirty frame")
+	}
+}
+
+func TestDrawTo_DirtyClipIncludesStrokeFringe(t *testing.T) {
+	a := New(WithRenderMode(RenderModeFrameworkManaged))
+	w := a.Window()
+	bounds := geometry.NewRect(10, 20, 100, 50)
+	root := newDrawTrackingWidget(bounds)
+	w.SetRoot(root)
+
+	w.DrawTo(&recordingCanvas{}) // Full repaint.
+	root.SetNeedsRedraw(true)
+
+	canvas := &recordingCanvas{}
+	w.DrawTo(canvas)
+	if len(canvas.pushClipCalls) != 1 {
+		t.Fatalf("dirty clip calls = %d, want 1", len(canvas.pushClipCalls))
+	}
+	want := bounds.Expand(1)
+	if got := canvas.pushClipCalls[0]; got != want {
+		t.Fatalf("dirty clip = %v, want %v", got, want)
+	}
+}
+
+type strokeProbeWidget struct {
+	widget.WidgetBase
+}
+
+func newStrokeProbeWidget(bounds geometry.Rect) *strokeProbeWidget {
+	w := &strokeProbeWidget{}
+	w.SetVisible(true)
+	w.SetEnabled(true)
+	w.SetBounds(bounds)
+	w.SetScreenOrigin(bounds.Min)
+	return w
+}
+
+func (w *strokeProbeWidget) Layout(_ widget.Context, cs geometry.Constraints) geometry.Size {
+	return cs.Constrain(w.Bounds().Size())
+}
+
+func (w *strokeProbeWidget) Draw(_ widget.Context, canvas widget.Canvas) {
+	canvas.StrokeRect(w.Bounds(), widget.ColorBlack, 1)
+}
+
+func (w *strokeProbeWidget) Event(_ widget.Context, _ event.Event) bool { return false }
+
+func TestDrawTo_DirtyClearIncludesStrokeFringe(t *testing.T) {
+	a := New(WithRenderMode(RenderModeFrameworkManaged))
+	w := a.Window()
+	bounds := geometry.NewRect(10, 20, 100, 50)
+	root := newStrokeProbeWidget(bounds)
+	w.SetRoot(root)
+
+	dc := gg.NewContext(200, 100)
+	canvas := render.NewCanvas(dc, 200, 100)
+
+	// Full repaint draws the stroke's half-covered fringe (127 over white)
+	// in the pixels just outside the widget bounds.
+	w.DrawTo(canvas)
+	fringe := [][2]int{{9, 35}, {60, 19}, {110, 35}, {60, 70}}
+	want := make([]uint32, len(fringe))
+	for i, p := range fringe {
+		r, _, _, _ := dc.Image().At(p[0], p[1]).RGBA()
+		want[i] = r >> 8
+	}
+	if want[0] == 0 || want[0] == 255 {
+		t.Fatalf("full repaint fringe pixel = %d, want a partially covered stroke (not background or solid)", want[0])
+	}
+
+	// Each incremental redraw must clear that fringe before drawing the stroke
+	// again; otherwise the half-covered pixel is blended onto itself and gets
+	// darker every frame.
+	for frame := 0; frame < 5; frame++ {
+		root.SetNeedsRedraw(true)
+		w.DrawTo(canvas)
+		for i, p := range fringe {
+			r, _, _, _ := dc.Image().At(p[0], p[1]).RGBA()
+			if got := r >> 8; got != want[i] {
+				t.Fatalf("frame %d: fringe pixel %v = %d, want %d (stroke fringe accumulates)", frame, p, got, want[i])
+			}
+		}
 	}
 }
 
