@@ -1,6 +1,6 @@
 # gogpu/ui Roadmap
 
-> **Version:** 0.1.58
+> **Version:** 0.1.59
 > **Updated:** December 2026
 
 ---
@@ -369,13 +369,13 @@ All releases must follow this cascade. Breaking changes in lower layers require 
 
 | Dependency | Version | Purpose |
 |------------|---------|---------|
-| gogpu/gg | v0.52.11 | 2D rendering + unified draw queue (ADR-051/052) |
-| gogpu/gogpu | v0.56.4 | Windowing, input (`desktop/` and examples) |
+| gogpu/gg | v0.52.14 | 2D rendering + unified draw queue (ADR-051/052) |
+| gogpu/gogpu | v0.56.5 | Windowing, input (`desktop/` and examples) |
 | gogpu/gpucontext | v0.32.3 | Shared interfaces (opaque struct tokens) |
-| gogpu/wgpu, gogpu/gputypes | v0.35.12, v0.9.3 | Software device in `desktop/` tests only |
+| gogpu/wgpu, gogpu/gputypes | v0.35.14, v0.9.3 | Software device in `desktop/` tests only |
 | coregx/signals | v0.1.1 | Reactive state management |
 
-**Indirect:** gogpu/naga v0.22.9, go-webgpu/goffi v0.6.10, go-webgpu/webgpu v0.6.2, golang.org/x/image v0.45.0, golang.org/x/sys v0.47.0, golang.org/x/text v0.41.0. `go.mod` is the source of truth.
+**Indirect:** gogpu/naga v0.22.11, go-webgpu/goffi v0.6.10, go-webgpu/webgpu v0.6.3, golang.org/x/image v0.45.0, golang.org/x/sys v0.51.0, golang.org/x/text v0.41.0. `go.mod` is the source of truth.
 
 ---
 

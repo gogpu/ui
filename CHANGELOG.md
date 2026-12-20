@@ -5,17 +5,22 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [0.1.59] — 2026-12-20
 
 ### Added
 
-- **`event.KeyEvent.LayoutText`** — the text the active keyboard layout assigns to a key press, mirrored from `gpucontext.KeyEvent.LayoutText`: Shift and Caps Lock applied, Option/Meta, Alt, Ctrl and Command ignored, control text preserved (`"\r"` Enter, `"\t"` Tab, `"\x1b"` Escape), empty on release and for keys without a layout-text representation. The keyboard bridge fills it from the platform key press; committed character input still arrives through `OnTextInput` as `Rune`.
+- **`event.KeyEvent.LayoutText`** ([#299](https://github.com/gogpu/ui/pull/299)) — the text the active keyboard layout assigns to a key press, mirrored from `gpucontext.KeyEvent.LayoutText`: Shift and Caps Lock applied, Option/Meta, Alt, Ctrl and Command ignored, control text preserved (`"\r"` Enter, `"\t"` Tab, `"\x1b"` Escape), empty on release and for keys without a layout-text representation. The keyboard bridge fills it from the platform key press; committed character input still arrives through `OnTextInput` as `Rune`.
 - **`tabview.Widget.PointerChildren`** ([#298](https://github.com/gogpu/ui/pull/298), by @botted1) — the selected tab's content, the only one that can receive pointer input. The window's gesture and hover hit-tests use it in place of `Children()`, so a container can leave off-screen content out; `Children()` still reports every tab's content for layout, mounting, focus and accessibility traversal.
 
 ### Fixed
 
 - **Widgets inside `dialog.Content` are interactive** ([#301](https://github.com/gogpu/ui/issues/301)) — the dialog surface drew its content but never exposed it to input: dropdowns did not open, and textfields took no click, focus or typing. The content is now part of the overlay tree: pointer, hover, wheel and keyboard events reach it with its screen position recorded at draw time; its focusable widgets join the dialog's Tab/Shift+Tab focus ring together with the action buttons; closing the dialog releases content focus and returns it to the previously focused widget; and pointer capture keeps working for drags started inside the dialog. While an overlay is open, the gesture arena walks only the top overlay, so background widgets no longer receive click callbacks behind a modal dialog, and recognizers of a widget disposed mid-gesture are skipped by the arena.
 - **Clicks and hover reach only the selected tab** ([#298](https://github.com/gogpu/ui/pull/298), by @botted1) — an inactive tab's content kept the bounds of its last draw and stayed in the hit-test path, so after switching from a higher tab back to a lower one the old tab's widgets received clicks and hover. The window's gesture and hover hit-tests now ask a container for its pointer-active children, and `TabView` returns only the selected tab's content.
+- **SplitView starts a divider drag only from presses on the divider** ([#300](https://github.com/gogpu/ui/pull/300), by @hemanthexe) — `GestureHitTest` returned the drag recognizer for any press inside the widget, so dragging inside a pane moved the divider and in nested splits the outer split won the drag. It now returns the recognizer only within the divider hit area (4px slop); presses in a pane and drags on an inner divider leave the outer divider alone, fixing #275 and #265. The API goldens record the `GestureHitTest` parameter name.
+
+### Changed
+
+- **deps:** gg v0.52.11 → v0.52.14, gogpu v0.56.4 → v0.56.5, wgpu v0.35.12 → v0.35.14 (indirect: naga v0.22.9 → v0.22.11, webgpu v0.6.2 → v0.6.3, x/sys v0.47.0 → v0.51.0; goffi stays v0.6.10, gpucontext v0.32.3, gputypes v0.9.3). gg v0.52.12 parses GPOS/GSUB layout tables once per font (#581); v0.52.13 makes `ggcanvas.Canvas.Draw` start the context's GPU frame and releases bind groups and depth-clip buffers at the frame boundary (ADR-056); v0.52.14 fixes SparseStrips winding (EvenOdd holes and slivers at a circle's rightmost column, NonZero tangent column outside the shape, rectangle right-edge tiles, #597). wgpu v0.35.13 fixes Metal pending-write ordering and fail-closed completion tracking (#522) and runs SPIR-V shader modules on Metal, GLES and DX12 (#523); v0.35.14 moves to naga v0.22.11, webgpu v0.6.3 and x/sys v0.51.0 (MVS; x/sys requires Go 1.26.0, covered by ui's Go 1.27 requirement). naga v0.22.11 implements Rust's `wgpu_f64` enable extension: WGSL `f64` and the `lf` literal suffix now require `enable wgpu_f64;` (ui ships no WGSL shaders; any shader using them needs the directive). gogpu v0.56.5 brings wgpu v0.35.14, macOS startup fullscreen (#642) and mouse moves after fullscreen (#565).
 
 ## [0.1.58] — 2026-12-15
 
