@@ -30,6 +30,9 @@ type menuPanel struct {
 	onSelect         func(item *MenuItem)
 	onClose          func()
 
+	// parent is the panel that opened this submenu (nil for the root panel).
+	parent *menuPanel
+
 	// Submenu state.
 	subMenuPanel *menuPanel
 	subMenuIndex int // index of item whose submenu is open (-1 for none)
@@ -102,9 +105,22 @@ func (m *menuPanel) Draw(ctx widget.Context, canvas widget.Canvas) {
 
 // Event handles input events for the popup menu.
 func (m *menuPanel) Event(ctx widget.Context, e event.Event) bool {
-	// Let submenu handle events first.
+	return m.root().dispatch(ctx, e)
+}
+
+// root returns the panel at the top of the menu tree.
+func (m *menuPanel) root() *menuPanel {
+	top := m
+	for top.parent != nil {
+		top = top.parent
+	}
+	return top
+}
+
+// dispatch offers the event to the open submenu, then to this panel.
+func (m *menuPanel) dispatch(ctx widget.Context, e event.Event) bool {
 	if m.subMenuPanel != nil {
-		if m.subMenuPanel.Event(ctx, e) {
+		if m.subMenuPanel.dispatch(ctx, e) {
 			return true
 		}
 	}
@@ -292,6 +308,7 @@ func (m *menuPanel) openSubmenu(ctx widget.Context, index int) {
 	sub := newMenuPanel(item.Children, m.painter, m.onSelect, func() {
 		m.closeAllSubmenus(ctx)
 	})
+	sub.parent = m
 
 	// Position submenu to the right of the parent item.
 	bounds := m.Bounds()
@@ -307,13 +324,27 @@ func (m *menuPanel) openSubmenu(ctx widget.Context, index int) {
 	sub.SetBounds(geometry.FromPointSize(pos, subSize))
 
 	m.subMenuPanel = sub
+
+	if om := ctx.OverlayManager(); om != nil {
+		om.PushOverlay(sub, func() {
+			if root := m.root(); root.onClose != nil {
+				root.onClose()
+			}
+		})
+	}
+	ctx.InvalidateRect(sub.Bounds())
 }
 
 // closeAllSubmenus closes any open submenus recursively.
 func (m *menuPanel) closeAllSubmenus(ctx widget.Context) {
 	if m.subMenuPanel != nil {
-		m.subMenuPanel.closeAllSubmenus(ctx)
+		sub := m.subMenuPanel
+		sub.closeAllSubmenus(ctx)
 		m.subMenuPanel = nil
+		if om := ctx.OverlayManager(); om != nil {
+			om.RemoveOverlay(sub)
+		}
+		ctx.InvalidateRect(sub.Bounds())
 	}
 	m.subMenuIndex = -1
 	// ADR-028: visual only — submenu closed, highlight update.
