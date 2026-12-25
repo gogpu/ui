@@ -5,7 +5,8 @@
 // compositors (e.g. [github.com/gogpu/compose]), PDF/image export, and CI
 // pipelines.
 //
-// The renderer uses CPU-only rasterization via [github.com/gogpu/gg].
+// The renderer rasterizes on the CPU via [github.com/gogpu/gg]. If the program
+// also imports gg/gpu, supported shapes are drawn on the GPU and read back.
 // A Material 3 light theme is applied by default; override with [WithTheme].
 //
 // # Basic usage

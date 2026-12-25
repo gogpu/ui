@@ -4,6 +4,7 @@ import (
 	"image"
 
 	"github.com/gogpu/gg"
+	"github.com/gogpu/ui"
 	"github.com/gogpu/ui/geometry"
 	internalRender "github.com/gogpu/ui/internal/render"
 	"github.com/gogpu/ui/render"
@@ -146,6 +147,11 @@ func (r *Renderer) Render(w widget.Widget) {
 
 	widget.DrawTree(w, ctx, canvas)
 
+	// With an accelerator registered (gogpu/gg/gpu), shapes are queued on the
+	// GPU. Flush them into the pixmap before reading it.
+	if err := dc.FlushGPU(); err != nil {
+		ui.Logger().Warn("offscreen: GPU flush failed, image may be incomplete", "error", err)
+	}
 	r.img = internalRender.ToRGBA(dc.Image())
 	_ = dc.Close()
 }
